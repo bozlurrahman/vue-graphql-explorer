@@ -163,16 +163,13 @@ function editorStoreSetup() {
 
   function setOperationName(operationName: string) {
     if (!queryEditor.value) return;
-    // queryEditor.value.operationName = operationName; // will code later
     updateActiveTabValues({ operationName });
-    // Call onEditOperationName if needed
   }
 
   function synchronizeActiveTabValues(): TabsState {
     const query = queryEditor.value?.getValue() ?? null;
     const variables = variableEditor.value?.getValue() ?? null;
     const headers = headerEditor.value?.getValue() ?? null;
-    // const operationName = queryEditor.value?.operationName ?? null; // temporary until we implement operationName tracking in the editor
     const operationName = null;
     const response = responseEditor.value?.getValue() ?? null;
     return setPropertiesInActiveTab(tabState.value, {

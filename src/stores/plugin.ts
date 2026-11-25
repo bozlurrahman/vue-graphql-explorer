@@ -2,12 +2,8 @@
 import { defineExplorerStore, type ExplorerStore } from './registry';
 import { ref } from 'vue-demi';
 import { DOC_EXPLORER_PLUGIN, HISTORY_PLUGIN, type GraphiQLPlugin } from '../lib/explorer';
-// import { useStorageStore } from './storage';
-
-// const STORAGE_KEY_PLUGIN = 'visiblePlugin';
 
 function pluginStoreSetup() {
-  // const storage = useStorageStore();
   const plugins = ref<GraphiQLPlugin[]>([DOC_EXPLORER_PLUGIN, HISTORY_PLUGIN]);
   const visiblePlugin = ref<GraphiQLPlugin | null>(null);
 
@@ -23,20 +19,9 @@ function pluginStoreSetup() {
     if (visiblePlugin.value === newPlugin) return;
 
     visiblePlugin.value = newPlugin;
-
-    // storage.set(STORAGE_KEY_PLUGIN, newPlugin?.title ?? '');
   }
 
   function initialize(initialVisible?: GraphiQLPlugin | string) {
-    // const stored = storage.get<string>(STORAGE_KEY_PLUGIN);
-
-    // const storedPlugin = plugins.value.find(p => p.title === stored);
-
-    // if (storedPlugin) {
-    //   visiblePlugin.value = storedPlugin;
-    //   return;
-    // }
-
     if (initialVisible) {
       visiblePlugin.value = findPlugin(initialVisible);
     }

@@ -28,7 +28,6 @@ import type {
   SelectionNode,
   SelectionSetNode,
   StringValueNode,
-  ValidationRule,
   ValueNode,
   VariableDefinitionNode,
 } from 'graphql';
@@ -55,43 +54,14 @@ import type { CSSProperties } from 'vue-demi';
 import Documentation from '../components/Documentation.vue';
 import Explorer from '../components/Explorer.vue';
 import History from '../components/history/History.vue';
-import type { AddSuffix } from '../types/common';
 import { isAsyncIterable, makeAsyncIterableIteratorFromSink } from './iterator';
 import { defineComponent, markRaw } from 'vue-demi';
 import { stripCredentialHeaders } from './credentials';
 import { hWithProps } from './h';
-import type { Component, Ref } from 'vue-demi';
 import type { SimpleEditorInstance } from '../composables/useSimpleEditor';
 
-export const isMacOs = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac');
-export const THEMES = ['light', 'dark', 'system'] as const;
 export const TAB_CLASS_PREFIX = 'graphiql-session-tab-';
-const modifier = isMacOs ? '⌘' : 'Ctrl';
-export const AUTO_COMPLETE_AFTER_KEY = /^[a-zA-Z0-9_@(]$/;
-export const DEFAULT_EDITOR_THEME = 'graphiql';
-export const DEFAULT_KEY_MAP: KeyMap = 'sublime';
 export const STORAGE_KEY_TABS = 'tabState';
-
-export const commonKeys = {
-  [isMacOs ? 'Cmd-F' : 'Ctrl-F']: 'findPersistent',
-  'Cmd-G': 'findPersistent',
-  'Ctrl-G': 'findPersistent',
-
-  'Ctrl-Left': 'goSubwordLeft',
-  'Ctrl-Right': 'goSubwordRight',
-  'Alt-Left': 'goGroupLeft',
-  'Alt-Right': 'goGroupRight',
-};
-
-export const SHORT_KEYS = Object.entries({
-  'Search in editor': [modifier, 'F'],
-  'Search in documentation': [modifier, 'K'],
-  'Execute query': [modifier, 'Enter'],
-  'Prettify editors': ['Ctrl', 'Shift', 'P'],
-  'Merge fragments definitions into operation definition': ['Ctrl', 'Shift', 'M'],
-  'Copy query': ['Ctrl', 'Shift', 'C'],
-  'Re-fetch schema using introspection': ['Ctrl', 'Shift', 'R'],
-});
 
 export const DEFAULT_QUERY = `# Welcome to GraphiQL
 #
@@ -126,65 +96,11 @@ export const DEFAULT_QUERY = `# Welcome to GraphiQL
 
 `;
 
-export type GraphiQLToolbarConfig = {
-  additionalContent?: any; // React.ReactNode;
-  additionalComponent?: any; //React.JSXElementConstructor<any>;
-};
-// type PickIt = Pick<UseQueryEditorArgs, 'onEdit'>
-// export type GraphiQLConfig = AddSuffix<PickIt, 'Query'>;
-export type ArgumentProps = {
-  arg: GraphQLArgument;
-  showDefaultValue?: boolean;
-  inline?: boolean;
-};
-
 export type GetDefaultFieldNamesFn = (type: GraphQLType) => string[];
 type Insertion = {
   index: number;
   string: string;
 };
-export type CommonEditorProps = {
-  editorTheme?: string;
-  keyMap?: KeyMap;
-};
-
-export type WriteableEditorProps = CommonEditorProps & {
-  readOnly?: boolean;
-};
-export type UseCopyQueryArgs = {
-  caller?: any;
-  onCopyQuery?: (query: string) => void;
-};
-export type UseQueryEditorArgs = WriteableEditorProps &
-  Pick<UseCopyQueryArgs, 'onCopyQuery'> & {
-    onClickReference?(reference: any): void;
-    onEdit?(value: string, documentAST?: DocumentNode): void;
-  };
-
-export type UseVariableEditorArgs = WriteableEditorProps & {
-  onClickReference?(reference: any): void;
-  onEdit?(value: string): void;
-};
-export type UseHeaderEditorArgs = WriteableEditorProps & {
-  onEdit?(value: string): void;
-};
-
-export type GraphiQLInterfaceProps = WriteableEditorProps &
-  AddSuffix<Pick<UseQueryEditorArgs, 'onEdit'>, 'Query'> &
-  Pick<UseQueryEditorArgs, 'onCopyQuery'> &
-  AddSuffix<Pick<UseVariableEditorArgs, 'onEdit'>, 'Variables'> &
-  AddSuffix<Pick<UseHeaderEditorArgs, 'onEdit'>, 'Headers'> & {
-    children?: any; // ReactNode;
-    defaultEditorToolsVisibility?: boolean | 'variables' | 'headers';
-    isHeadersEditorEnabled?: boolean;
-    toolbar?: GraphiQLToolbarConfig;
-    showPersistHeadersSettings?: boolean;
-    defaultTheme?: Theme;
-    disableTabs?: boolean;
-    forcedTheme?: (typeof THEMES)[number];
-    className?: string;
-    confirmCloseTab?(index: number): Promise<boolean> | boolean;
-  };
 
 export type Field = GraphQLField<any, any>;
 
@@ -252,20 +168,10 @@ export type GraphiQLExplorerProps = {
   externalFragments?: FragmentDefinitionNode[];
 };
 
-export type GraphiQLExplorerPluginProps = Omit<
-  GraphiQLExplorerProps,
-  'onEdit' | 'query' | 'schema' | 'onRunOperation' | 'colors'
->;
 export type Selections = ReadonlyArray<SelectionNode>;
 
 export type OperationType = 'query' | 'mutation' | 'subscription' | 'fragment';
 export type NewOperationType = 'query' | 'mutation' | 'subscription';
-
-export type State = {
-  newOperationType: NewOperationType;
-  operation?: OperationDefinitionNode;
-  operationToScrollTo?: string;
-};
 
 export type AvailableFragments = { [key: string]: FragmentDefinitionNode[] };
 
@@ -583,18 +489,6 @@ export function defaultInputObjectFields(
   return nodes;
 }
 
-// ======================
-// Core Editor Types
-// ======================
-export type KeyMap = 'sublime' | 'emacs' | 'vim';
-
-export type EditorTheme = {
-  editorTheme?: string;
-  keyMap?: KeyMap;
-  readOnly?: boolean;
-  lineWrapping?: boolean;
-};
-
 export type SimpleEditorInstanceWithOperationFacts = SimpleEditorInstance & {
   documentAST: DocumentNode | null;
   operationName: string | null;
@@ -634,8 +528,6 @@ export type ExplorerNavStackItem = {
   def?: GraphQLNamedType | ExplorerFieldDef;
 };
 
-export type ExplorerNavStack = [ExplorerNavStackItem, ...ExplorerNavStackItem[]];
-
 // ======================
 // Plugin System
 // ======================
@@ -668,123 +560,15 @@ export type Observable<T> = {
 };
 
 export type FetcherResult = ExecutionResult | Observable<ExecutionResult> | AsyncIterable<ExecutionResult>;
-// export type Fetcher = (params: FetcherParams, opts?: FetcherOpts) => Promise<FetcherResult> | any;
 export type Fetcher = (params: FetcherParams, opts?: FetcherOpts) => Promise<FetcherResult> | FetcherResult;
-// ======================
-// Pinia Stores
-// ======================
-export type EditorStore = {
-  tabs: TabsState;
-  headerEditor: SimpleEditorInstance | null;
-  queryEditor: SimpleEditorInstanceWithOperationFacts | null;
-  variableEditor: SimpleEditorInstance | null;
-  responseEditor: SimpleEditorInstance | null;
-  shouldPersistHeaders: boolean;
-};
 
-export type ExecutionStore = {
-  isFetching: boolean;
-  isSubscribed: boolean;
-  operationName: string | null;
-};
-
-export type SchemaStore = {
-  schema: GraphQLSchema | null;
-  isFetching: boolean;
-  fetchError: string | null;
-  validationErrors: ValidationRule[];
-};
-
-export type PluginStore = {
-  plugins: GraphiQLPlugin[];
-  visiblePlugin: GraphiQLPlugin | null;
-};
-
-export type HistoryStore = {
-  items: any[];
-};
-
-export type Theme = 'light' | 'dark' | null;
-
-export type ExplorerStore = {
-  explorerNavStack: ExplorerNavStackItem[];
-  push: (item: ExplorerNavStackItem) => void;
-  pop: () => void;
-  reset: () => void;
-};
-
-export type MaybeGraphQLSchema = GraphQLSchema | null | undefined;
 export type VariableToType = { [variable: string]: GraphQLInputType };
-export type SchemaContextType = {
-  fetchError: string | null;
-  introspect(): void;
-  isFetching: boolean;
-  schema: MaybeGraphQLSchema;
-  validationErrors: readonly GraphQLError[];
-};
-export type ExecutionContextType = {
-  isFetching: boolean;
-  isSubscribed: boolean;
-  operationName: string | null;
-  run(): void;
-  stop(): void;
-};
 
-export type EditorContextType = TabsState & {
-  addTab(): void;
-  changeTab(index: number): void;
-  moveTab(newOrder: TabState[]): void;
-  closeTab(index: number): void;
-  updateActiveTabValues(partialTab: Partial<Omit<TabState, 'id' | 'hash' | 'title'>>): void;
-  headerEditor: SimpleEditorInstance | null;
-  queryEditor: SimpleEditorInstanceWithOperationFacts | null;
-  responseEditor: SimpleEditorInstance | null;
-  variableEditor: SimpleEditorInstance | null;
-  setHeaderEditor(newEditor: SimpleEditorInstance): void;
-  setQueryEditor(newEditor: SimpleEditorInstanceWithOperationFacts): void;
-  setResponseEditor(newEditor: SimpleEditorInstance): void;
-  setVariableEditor(newEditor: SimpleEditorInstance): void;
-  setOperationName(operationName: string): void;
-  initialHeaders: string;
-  initialQuery: string;
-  initialResponse: string;
-  initialVariables: string;
-  externalFragments: Map<string, FragmentDefinitionNode>;
-  validationRules: ValidationRule[];
-  shouldPersistHeaders: Ref<boolean, boolean>;
-};
-
-export type ExplorerContextType = {
-  explorerNavStack: ExplorerNavStack;
-  push(item: ExplorerNavStackItem): void;
-  pop(): void;
-  reset(): void;
-};
-export type PluginContextType = {
-  plugins: GraphiQLPlugin[];
-  setVisiblePlugin(plugin: GraphiQLPlugin | string | null): void;
-  visiblePlugin: GraphiQLPlugin | null;
-};
-
-// import  DocsFilledIcon from '../components/icons';
-// Mark them as raw (this is the fix)
 export const DOC_EXPLORER_PLUGIN = markRaw({
   title: 'Documentation',
   icon: '📖',
   content: Documentation,
 });
-// export const DOC_EXPLORER_PLUGIN: GraphiQLPlugin = {
-//   title: 'Documentation Explorer',
-//   icon: function Icon() {
-//     const pluginContext = usePluginStore();
-//     return pluginContext?.visiblePlugin === DOC_EXPLORER_PLUGIN ? (
-//       <DocsFilledIcon />
-//     ) : (
-//       <DocsIcon />
-//     );
-//   },
-//   content: DocExplorer,
-// };
 
 export const HISTORY_PLUGIN = markRaw({
   title: 'History',
@@ -836,12 +620,6 @@ export function formatResult(result: any): string {
   return stringify(result);
 }
 
-export type ResponseTooltipType = Component;
-
-export type UseResponseEditorArgs = CommonEditorProps & {
-  responseTooltip?: ResponseTooltipType;
-};
-
 export function getSelectedOperationName(
   prevOperations?: OperationDefinitionNode[],
   prevSelectedOperationName?: string,
@@ -867,7 +645,6 @@ export function getSelectedOperationName(
 
 function defaultGetDefaultFieldNames2(type: GraphQLType) {
   // If this type cannot access fields, then return an empty set.
-  // if (!type.getFields) {
   if (!('getFields' in type)) {
     return [];
   }
@@ -1021,18 +798,6 @@ function buildSelectionSet(
       };
     }),
   };
-}
-
-// Unicode whitespace characters that break the interface.
-export const invalidCharacters = Array.from({ length: 11 }, (_, i) => {
-  // \u2000 -> \u200a
-  return String.fromCharCode(0x2000 + i);
-}).concat(['\u2028', '\u2029', '\u202f', '\u00a0']);
-
-const sanitizeRegex = new RegExp('[' + invalidCharacters.join('') + ']', 'g');
-
-export function normalizeWhitespace(line: string) {
-  return line.replace(sanitizeRegex, ' ');
 }
 
 export default function debounce<F extends (...args: any[]) => any>(duration: number, fn: F) {
@@ -1355,8 +1120,6 @@ export function formatQuery(query?: string) {
     .replaceAll('}', ' } ')
     .replaceAll(/[\s]{2,}/g, ' ');
 }
-
-export async function importCodeMirrorImports() {}
 
 /**
  * Safely parses a JSON string and asserts the result is a plain object.
