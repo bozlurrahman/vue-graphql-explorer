@@ -141,15 +141,6 @@ function getAndUpdateOperationFacts(editorInstance: SimpleEditorInstanceWithOper
   editorInstance.operationName = operationName ?? null;
   editorInstance.operations = operationFacts?.operations ?? null;
 
-  // // Update variable types for the variable editor
-  // if (editorStore.variableEditor) {
-  //   editorStore.variableEditor.state.lint.linterOptions.variableToType = operationFacts?.variableToType;
-  //   editorStore.variableEditor.options.lint.variableToType = operationFacts?.variableToType;
-  //   editorStore.variableEditor.options.hintOptions.variableToType = operationFacts?.variableToType;
-
-  //   // codeMirrorRef.current?.signal(editorStore.variableEditor, 'change', editorStore.variableEditor);
-  // }
-
   return operationFacts ? { ...operationFacts, operationName } : null;
 }
 const editor = useSimpleEditor(containerRef, {

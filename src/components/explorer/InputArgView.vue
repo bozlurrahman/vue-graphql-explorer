@@ -32,7 +32,13 @@ import {
 } from 'graphql';
 import { computed } from 'vue-demi';
 import { useExplorerContext } from '../../composables/useExplorerContext';
-import { coerceArgValue, defaultInputObjectFields, unwrapInputType, type Field, type Selections } from '../../lib/explorer';
+import {
+  coerceArgValue,
+  defaultInputObjectFields,
+  unwrapInputType,
+  type Field,
+  type Selections,
+} from '../../lib/explorer';
 import AbstractArgView from './AbstractArgView.vue';
 
 export type InputArgViewProps = {

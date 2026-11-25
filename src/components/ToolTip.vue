@@ -28,11 +28,6 @@ function hide() {
   isVisible.value = false;
 }
 
-// function toggle() {
-//   isVisible.value = !isVisible.value;
-//   updatePosition();
-// }
-
 function updatePosition() {
   if (!triggerRef.value || !tooltipRef.value) return;
 

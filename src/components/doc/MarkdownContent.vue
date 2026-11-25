@@ -23,20 +23,10 @@ const computedClass = computed(() =>
 const renderedMarkdown = computed(() => renderMarkdown(props.markdown));
 </script>
 <style>
-/**
- * We render markdown in the following places:
- * - In the hint tooltip when typing in the query editor (field description
- *   and, optionally, deprecation reason).
- * - In the info tooltip when hovering over a field in the query editor
- *   (field description and, optionally, deprecation reason).
- */
+/* Markdown descriptions and deprecation reasons in the doc explorer. */
 
 .graphiql-markdown-description,
-.graphiql-markdown-deprecation,
-.CodeMirror-hint-information-description,
-.CodeMirror-hint-information-deprecation-reason,
-.CodeMirror-info .info-description,
-.CodeMirror-info .info-deprecation {
+.graphiql-markdown-deprecation {
   & blockquote {
     margin-left: 0;
     margin-right: 0;
@@ -93,9 +83,7 @@ const renderedMarkdown = computed(() => renderMarkdown(props.markdown));
   }
 }
 
-.graphiql-markdown-description,
-.CodeMirror-hint-information-description,
-.CodeMirror-info .info-description {
+.graphiql-markdown-description {
   & a {
     color: hsl(var(--color-primary));
     text-decoration: none;
@@ -120,9 +108,7 @@ const renderedMarkdown = computed(() => renderMarkdown(props.markdown));
   }
 }
 
-.graphiql-markdown-deprecation,
-.CodeMirror-hint-information-deprecation-reason,
-.CodeMirror-info .info-deprecation {
+.graphiql-markdown-deprecation {
   & a {
     color: hsl(var(--color-warning));
     text-decoration: underline;
@@ -144,32 +130,5 @@ const renderedMarkdown = computed(() => renderMarkdown(props.markdown));
 
 .graphiql-markdown-preview > :not(:first-child) {
   display: none;
-}
-
-/**
- * We show deprecations in the following places:
- * - In the hint tooltip when typing in the query editor.
- * - In the info tooltip when hovering over a field in the query editor.
- */
-
-.CodeMirror-hint-information-deprecation,
-.CodeMirror-info .info-deprecation {
-  background-color: hsla(var(--color-warning), var(--alpha-background-light));
-  border: 1px solid hsl(var(--color-warning));
-  border-radius: var(--border-radius-4);
-  color: hsl(var(--color-warning));
-  margin-top: var(--px-12);
-  padding: var(--px-6) var(--px-8);
-}
-
-.CodeMirror-hint-information-deprecation-label,
-.CodeMirror-info .info-deprecation-label {
-  font-size: var(--font-size-hint);
-  font-weight: var(--font-weight-medium);
-}
-
-.CodeMirror-hint-information-deprecation-reason,
-.CodeMirror-info .info-deprecation-reason {
-  margin-top: var(--px-6);
 }
 </style>

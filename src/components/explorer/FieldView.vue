@@ -98,7 +98,13 @@ import {
 } from 'graphql';
 import { computed, ref } from 'vue-demi';
 import { useExplorerContext } from '../../composables/useExplorerContext';
-import { defaultArgs, unwrapOutputType, type AvailableFragments, type Field, type Selections } from '../../lib/explorer';
+import {
+  defaultArgs,
+  unwrapOutputType,
+  type AvailableFragments,
+  type Field,
+  type Selections,
+} from '../../lib/explorer';
 import AbstractView from './AbstractView.vue';
 import ArgView from './ArgView.vue';
 import Checkbox from './Checkbox.vue';

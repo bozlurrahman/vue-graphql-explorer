@@ -64,16 +64,6 @@
   user-select: none;
 }
 
-/* Invisible <mark> used for pixel-position measurements */
-.se-measure {
-  background: transparent;
-  color: inherit;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  white-space: inherit;
-}
-
 /* ── Textarea (input layer) ─────────────────────────────────── */
 .se-textarea {
   z-index: 2;

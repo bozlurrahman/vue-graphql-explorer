@@ -7,7 +7,6 @@ import UnStyledButton from './UnStyledButton.vue';
 import { useEditorStore } from '../stores/editor';
 import { useExecutionStore } from '../stores/execution';
 
-// const emit = defineEmits(['reorder', 'close']);
 const editorStore = useEditorStore();
 const executionStore = useExecutionStore();
 const tabs = computed(() => editorStore.tabs);
@@ -29,7 +28,6 @@ const switchTab = (index: number) => {
 
 const closeTab = (index: number) => {
   editorStore.closeTab(index);
-  // emit('close', index);
 };
 
 const draggingIndex = ref<number | null>(null);

@@ -243,8 +243,6 @@ function variablize() {
     // We're going to give the variable definition a default value, so we must make its type nullable
     const unwrappedBase = isNonNullable ? { ...base, type: base.type.type } : base;
 
-    // original line
-    // variable = { ...unwrappedBase, defaultValue: cleanedDefaultValue as any };
     variable = { ...unwrappedBase, defaultValue: undefined };
   } else {
     variable = base;
