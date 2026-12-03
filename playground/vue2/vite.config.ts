@@ -5,8 +5,9 @@ import vue from '@vitejs/plugin-vue2';
 export default defineConfig({
   plugins: [vue()],
   resolve: { dedupe: ['vue', 'vue-demi', 'graphql'] },
-  // Same-origin proxy to the local intelli-app-operations server (no CORS); ws for subscriptions.
+  // Same-origin proxy to the demo server (`npm run playground:server` in the root); ws for subscriptions.
+  // VITE_PROXY_TARGET=http://host:port points it at another GraphQL server.
   server: {
-    proxy: { '/graphql': { target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:30011', ws: true } },
+    proxy: { '/graphql': { target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:4000', ws: true } },
   },
 });

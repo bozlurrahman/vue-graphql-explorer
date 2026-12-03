@@ -2,15 +2,14 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue-demi';
 import { useSimpleEditor } from '../composables/useSimpleEditor';
+import { useEditorShortcuts } from '../composables/useEditorShortcuts';
 import { useEditorStore } from '../stores/editor';
-import { useExecutionStore } from '../stores/execution';
 
 // ── Props ────────────────────────────────────────────────────────────────────
 const props = defineProps<{ isHidden?: boolean }>();
 
 // ── Stores ───────────────────────────────────────────────────────────────────
 const editorStore = useEditorStore();
-const executionCtx = useExecutionStore();
 const { initialHeaders } = editorStore;
 
 // ── Editor init ──────────────────────────────────────────────────────────────
@@ -32,14 +31,8 @@ watch(
   { immediate: true },
 );
 
-// ── Keyboard shortcuts ───────────────────────────────────────────────────────
-function handleKeyDown(e: KeyboardEvent) {
-  const ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && e.key === 'Enter') {
-    e.preventDefault();
-    executionCtx?.run?.();
-  }
-}
+// ── Keyboard shortcuts (Ctrl+Enter, Ctrl+Shift+P) ────────────────────────────
+const handleKeyDown = useEditorShortcuts();
 </script>
 
 <template>

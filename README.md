@@ -1,8 +1,8 @@
 # vue-graphql-explorer
 
 GraphiQL-style GraphQL explorer as a component library for Vue 2.7 and Vue 3: query editor with schema-aware
-completion and linting, variables and headers, response view, documentation explorer, history, and a
-point-and-click query builder.
+completion and linting, variables and headers, response view with duration and size, searchable documentation
+explorer, history, and a point-and-click query builder.
 
 Status: 0.x. Minor versions may break the API; see [`CHANGELOG.md`](CHANGELOG.md).
 Plan and status: [`docs/PLAN.md`](docs/PLAN.md).
@@ -141,13 +141,31 @@ install issue, not specific to this package.
 | `fetcher` | `Fetcher` | built-in | Replaces the HTTP / websocket fetcher. Receives the merged headers in `opts.headers`. |
 | `storageKey` | `string` | `'graphiql'` | Prefix for `localStorage` keys (tabs, history). Give each explorer on one origin its own. |
 | `defaultQuery` | `string` | welcome text | Query for new tabs. |
+| `urlEditable` | `boolean` | `false` | Shows an endpoint input that takes a full URL (`https://api.example.com/graphql`); a relative `url` is shown resolved against the page. Host `headers` go only to the origin of `url`: for another origin, only the header editor's headers are sent and `wsUrl` is ignored. No effect with a custom `fetcher`. The typed URL is stored under `storageKey`. |
 
-Changing `url`, `headers` or `fetcher` refetches the schema. Types: `GraphqlExplorerProps`, `Fetcher`,
+Changing `url`, `headers` or `fetcher`, or applying a typed endpoint, refetches the schema.
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl/Cmd + Enter | Run the query |
+| Ctrl + Shift + P | Prettify the query, variables and headers (the toolbar button does the same) |
+| Ctrl/Cmd + / | Comment or uncomment the selected lines of the query |
+| Ctrl/Cmd + Space | Autocomplete |
+| Ctrl/Cmd + click | Show details for a field or type |
+ Types: `GraphqlExplorerProps`, `Fetcher`,
 `HeadersOption`, `WsProtocol` are exported.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to:
+- set up the project
+- run the playgrounds against the included demo GraphQL server, with no other project or credentials needed
+- run the checks before you open a pull request
+
+To report a bug or suggest a feature, [open an issue](https://github.com/bozlurrahman/vue-graphql-explorer/issues/new/choose).
+Report security problems privately; see [`SECURITY.md`](SECURITY.md).
 
 ## License
 

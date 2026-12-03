@@ -1,6 +1,6 @@
 // src/stores/execution.ts
-import type { ExecutionResult, FragmentDefinitionNode } from 'graphql';
-import { print } from 'graphql';
+import type { ExecutionResult, FragmentDefinitionNode, OperationDefinitionNode } from 'graphql';
+import { Kind, print } from 'graphql';
 import { getFragmentDependenciesForAST } from 'graphql-language-service';
 import { defineExplorerStore, type ExplorerStore } from './registry';
 import type { Observable } from 'subscriptions-transport-ws';
@@ -13,6 +13,7 @@ import {
   type Fetcher,
   type UnSubscribable,
 } from '../lib/explorer';
+import { byteLength } from '../lib/format';
 import { isAsyncIterable } from '../lib/iterator';
 import { useEditorStore } from './editor';
 import { useHistoryStore } from './history';
@@ -36,6 +37,11 @@ function executionStoreSetup() {
   // Raw: Vue 2's reactive() would rewrite a subscription or iterator object in place.
   const subscription = shallowRef<UnSubscribable | null>(null);
   const queryIdCounter = ref<number>(0);
+  // Last run, for the line above the response. Not stored in tab state.
+  // durationMs: until the full result, or until the first payload of a stream. events: payloads received.
+  const lastRun = shallowRef<{ durationMs: number; bytes: number; events: number; stream: boolean } | null>(null);
+
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
   function init(options: { fetcher: Fetcher; operationName?: string }): void {
     fetcher.value = options.fetcher;
@@ -111,6 +117,7 @@ function executionStoreSetup() {
     }
 
     setResponse('');
+    lastRun.value = null;
 
     const opName = _operationName ?? operationName.value ?? editor.queryEditor?.operationName ?? undefined;
 
@@ -123,6 +130,27 @@ function executionStoreSetup() {
 
     // ── Incremental result accumulator ────────────────────────────────────
     const fullResponse: ExecutionResult = {};
+    let startedAt = now();
+    // The built-in HTTP fetcher returns an async iterable for every request (incremental delivery), so a
+    // run counts as a stream only for a subscription or once a second payload arrives.
+    const operation = documentAST?.definitions.find(
+      (def): def is OperationDefinitionNode =>
+        def.kind === Kind.OPERATION_DEFINITION && (!opName || def.name?.value === opName),
+    );
+    const isSubscription = operation?.operation === 'subscription';
+
+    const recordPayload = (text: string) => {
+      const previous = lastRun.value;
+      const events = (previous?.events ?? 0) + 1;
+      const stream = isSubscription || events > 1;
+      lastRun.value = {
+        // A stream reports the time to its first payload; anything else the time to its (last) result.
+        durationMs: previous && stream ? previous.durationMs : now() - startedAt,
+        bytes: byteLength(text),
+        events,
+        stream,
+      };
+    };
 
     const handleResponse = (result: ExecutionResult): void => {
       if (runId !== queryIdCounter.value) return; // stale — drop
@@ -137,14 +165,19 @@ function executionStoreSetup() {
         for (const part of maybeMultipart) {
           mergeIncrementalResult(fullResponse as any, part as any);
         }
-        setResponse(formatResult(fullResponse));
+        const text = formatResult(fullResponse);
+        setResponse(text);
+        recordPayload(text);
       } else {
-        setResponse(formatResult(result));
+        const text = formatResult(result);
+        setResponse(text);
+        recordPayload(text);
       }
     };
 
     // ── Execute ───────────────────────────────────────────────────────────
     try {
+      startedAt = now();
       const fetchResult = fetcher.value({ query, variables, operationName: opName }, { headers, documentAST });
       const value = await Promise.resolve(fetchResult);
 
@@ -216,6 +249,7 @@ function executionStoreSetup() {
     isFetching,
     isSubscribed,
     operationName,
+    lastRun,
     init,
     run,
     stop,

@@ -15,6 +15,7 @@ interface Props {
   fetcher?: Fetcher;
   storageKey?: string;
   defaultQuery?: string;
+  urlEditable?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -24,6 +25,7 @@ const props = withDefaults(defineProps<Props>(), {
   fetcher: undefined,
   storageKey: 'graphiql',
   defaultQuery: undefined,
+  urlEditable: false,
 });
 
 // The stores read the reactive props object directly, so prop changes reach them.

@@ -138,14 +138,18 @@ How one source serves Vue 2 and Vue 3:
     - `defaultGetDefaultFieldNames` skips non-null leaf fields (`title: String!`) when it picks default fields.
     - The websocket sink drops a value when `next` and `complete` arrive in the same tick. Real sockets deliver
       them in separate tasks.
-- [ ] **EXP-09 Nuxt admin integration** (work in intelli-app-operations).
+- [x] **EXP-09 Nuxt admin integration** (work in intelli-app-operations). Built 2026-11-22 on intelli-app-operations
+  branch `exp-09-explorer-package` (`b1c152156`), with `"vue-graphql-explorer": "^0.1.1"` from npm. `components/gql/`
+  and `pages/explorer/` are deleted; a migration adds `admin_explorer_list`. Open: the branch is not pushed or merged
+  to intelli-app-operations `main`.
   - Develop against this repo (`npm link`, or `"file:../../vue-graphql-explorer"` in `nuxt/package.json`). Never
     commit the `file:` path; switch to the npm version range before merging.
   - New admin page `/admin/developer/explorer` behind `AuthMiddleware` with a new permission `admin_explorer_list`. It passes
     `graphqlHttpUrl()`, `graphqlWsUrl()` and the admin Bearer token.
   - Sidebar entry in `data/navigation-data.ts`.
   - Delete `pages/explorer/` and the moved files from nuxt. Keep a redirect from `/explorer` to `/admin/developer/explorer`.
-- [ ] **EXP-10 Publish.** Prepared 2026-11-19; the first publish waits for the npm token (one-time setup below).
+- [x] **EXP-10 Publish.** Done 2026-11-19: `0.1.0` and `0.1.1` are on npm (`latest` = `0.1.1`), both with
+  provenance attestations (checked 2026-11-25 with `npm view`).
   - npm user `bozlur` with 2FA. Publish from this repo's CI on a `v*` tag, with a granular publish-only `NPM_TOKEN`
     limited to `vue-graphql-explorer`, and `--provenance`. Nobody publishes from a laptop.
   - Semantic versioning, `CHANGELOG.md`, README usage for Vue 3, Vue 2.7, Nuxt 3/4 and Nuxt 2.
@@ -166,20 +170,84 @@ How one source serves Vue 2 and Vue 3:
       ES2019, because webpack 4 cannot parse `?.`, `??` or `||=`. Host setup the README now documents:
       transpile `graphql` and its helpers, the `.mjs` `javascript/auto` rule, and the `vue$` alias to avoid two
       Vue instances.
-  - Left for the owner:
+  - Owner steps (1 and 2 done, because the versions are published; 3 not checked from here):
     1. Create the npm token. The first one needs publish rights on all packages, because a granular token can
        only be limited to packages that already exist. Store it as `NPM_TOKEN` in the GitHub environment `npm`.
     2. Push `main`, then `git tag v0.1.0 && git push origin v0.1.0`.
     3. After the first publish, replace the token with one limited to `vue-graphql-explorer`, or switch to npm
        trusted publishing.
-- [ ] **EXP-11 Server introspection in production** (work in intelli-app-operations `server/`). Apollo turns
-  introspection off when `NODE_ENV=production`, so the admin explorer has no schema there. Decide:
+- [x] **EXP-11 Server introspection in production** (work in intelli-app-operations `server/`). Apollo turns
+  introspection off when `NODE_ENV=production`, so the admin explorer has no schema there. Options were:
   - (a) the explorer stays dev and staging only, or
   - (b) introspection only for authenticated admin requests (Apollo plugin), off for everyone else.
-  - Recommended: (b). Introspection must not become public, because many content operations are public.
+  - Chose (b). Done 2026-11-22 on branch `exp-09-explorer-package` (`b1c152156`, `58e596d77`), tracked there as
+    SEC-19: `IntrospectionPlugin` allows production introspection over HTTP only for admins with
+    `admin_explorer_list`. Both websocket protocols refuse it in production and now also apply the query depth and
+    field limits. Tests: `server/test/security/introspection.spec.ts`, `ws-checks.spec.ts`.
+- [x] **EXP-13 UX additions.** Done 2026-11-25. Ideas from the uipkge "GraphQL Query Explorer"
+  block (https://uipkge.dev/vue/blocks/graphql-query-explorer/), rebuilt here. That block is a static mock: it
+  sends no request, the licence is unknown, and it needs Tailwind, shadcn-vue and Vue 3. So no code was copied.
+  - Prettify (toolbar button and Ctrl+Shift+P): `print(parse())` for the query, JSON for variables and headers.
+  - Copy query and copy response.
+  - Response line: duration and size; for subscriptions, the time to the first event and the event count.
+  - "Invalid JSON" badge on the Variables tab.
+  - Doc explorer search over type and field names.
+  - Ctrl+/ toggle comment. The shortcuts dialog listed it and Ctrl+Shift+P before; neither worked.
+  - `urlEditable` prop: endpoint input with a reset button. Host `headers` go only to the origin of `url`, so
+    the admin token never reaches a typed URL (EXP-06). The typed URL is stored under `storageKey`. Doc
+    navigation resets when the endpoint changes.
+  - Code: `src/lib/format.ts`, `src/stores/endpoint.ts`, `src/composables/useEditorShortcuts.ts`,
+    `useCopyText.ts`, `src/components/{EndpointInput,ResponseMeta}.vue`, `src/components/doc/DocSearch.vue`.
+  - Checked:
+    - `test/format.test.ts` (18 tests) and 9 new component tests, on Vue 3 and Vue 2.7.
+    - Both playgrounds (`url-editable` on) in headless Chrome against 30011. Every feature works, with no
+      console warnings.
+    - A typed `localhost:30011` endpoint received no `x-playground` host header. After reset, it is sent again.
+  - Not done (from that page): HTTP status and response headers, because the `Fetcher` returns only the result
+    and showing them needs an API change; a tracing tab.
+- [x] **EXP-14 Open for public contributions.** Done 2026-11-25.
+  - `CONTRIBUTING.md` rewritten for outside contributors: prerequisites, setup, playgrounds, project layout,
+    pre-PR checklist, PR rules, source rules, and releases (maintainers).
+  - New: `SECURITY.md` (private reporting through GitHub security advisories), `.github/ISSUE_TEMPLATE/` (bug,
+    feature, security link), `.github/PULL_REQUEST_TEMPLATE.md`, and a Contributing section in the README.
+  - Demo backend `playground/server/index.mjs` (`npm run playground:server`, port 4000).
+    - HTTP with open CORS, and both websocket protocols on `/graphql`, picked by subprotocol.
+    - Books schema with a query, a mutation and two subscriptions. `requestHeaders` returns header names only.
+    - The playgrounds now proxy to it by default. The intelli server is used through
+      `VITE_PROXY_TARGET=http://localhost:30011`.
+    - `test/playground-server.test.ts` runs it and checks HTTP and both protocols.
+  - Root commands `npm run playground` (Vue 3) and `npm run playground:vue2` (`scripts/playground.mjs`): build
+    `dist/` and install the playground when missing, start the demo server unless port 4000 is in use or
+    `VITE_PROXY_TARGET` is set, then run Vite as a direct child so Ctrl+C stops both.
+  - Endpoint input: only full `http(s)://` URLs are accepted; a relative `url` prop is shown as a full URL.
+  - Open, for the owner:
+    - Turn on private vulnerability reporting in the GitHub repository settings, which `SECURITY.md` relies on.
+    - Optionally add a `CODE_OF_CONDUCT.md`. It needs a contact address for reports.
 - [x] **EXP-12 Docs.** Done 2026-11-19: `docs/PLAN.md`, `CONTRIBUTING.md`, `CLAUDE.md`, README with props. In
   intelli-app-operations: `CLAUDE.md` (related repositories), EXP-09 / EXP-11 only in its plan, and the consumer rule
   in `docs/CODING-STANDARDS.md` (npm version range; `npm link` / `file:` never committed). Keep these in step.
+
+## Maintenance
+
+- 2026-11-25 (`5731f8f`): dead code removed: 6 unused source files, 8 unused icons, about 40 unused exports
+  and the commented-out code in `src/`, and about 1,900 lines of unused CSS (CodeMirror, radix and unused dialog and
+  toolbar rules; the `graphiql-dark`, `graphiql-light` and `se-light` theme classes stay). Checked: lint, typecheck,
+  tests on Vue 3 and Vue 2.7, build, and 14 UI states in both playgrounds in headless Chrome, pixel-identical to
+  `5696127`.
+- 2026-11-25: session tabs fixed. The tab and close buttons were plain `<button>`s with browser
+  styling, and the close-button rules used child selectors that never matched (the button sits inside `ToolTip`, the
+  svg inside a `<span>`), so the close icon was large and always visible. Now `UnStyledButton`, descendant selectors,
+  and the unused duplicate tab rules in `explorer.css` removed. Checked in both playgrounds: add, switch and close a
+  tab; the close icon shows only on the active or hovered tab.
+
+## Exit check 1 (2026-11-25)
+
+`npm pack` of `0.1.1` + this work installed into new Vite apps (Vue 3.5 and Vue 2.7.16) that import the root entry
+`vue-graphql-explorer` and `vue-graphql-explorer/style.css`. `postinstall` picked `dist/vue3` and `dist/vue2`. In
+headless Chrome against the local server on 30011, both apps and both websocket protocols: schema and docs load, a
+query returns data, and a subscription reaches the server through the websocket (`connection_init` carries the host
+header) and shows the server's answer in the response pane. No console warnings or errors. Not checked: a
+subscription that delivers events, because every subscription on this server needs a signed-in admin token.
 
 ## Exit (1.0.0)
 
@@ -210,7 +278,9 @@ Then update the status table below.
 | EXP-06 | Token through `headers`; credential headers never persisted or logged | done 2026-11-19 (variables open) |
 | EXP-07 | SSR-safe import | done 2026-11-19 |
 | EXP-08 | Unit and component tests; CI matrix Vue 2.7 / Vue 3; lockfile | done 2026-11-19 |
-| EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer` | built 2026-11-19 (intelli-app-operations branch `exp-09-explorer-package`); merge waits for EXP-10 |
-| EXP-10 | Publish from CI with provenance | prepared 2026-11-19; first publish waits for the npm token |
-| EXP-11 | Admin-only introspection in production | todo, decision needed (intelli-app-operations) |
+| EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer` | done 2026-11-22 on intelli-app-operations branch `exp-09-explorer-package` (`b1c152156`, `^0.1.1`); branch not pushed or merged |
+| EXP-10 | Publish from CI with provenance | done 2026-11-19 (`0.1.0`, `0.1.1` on npm with provenance) |
+| EXP-11 | Admin-only introspection in production | done 2026-11-22, option (b), intelli-app-operations SEC-19 (`b1c152156`, `58e596d77`); same branch, not merged |
 | EXP-12 | Docs | done 2026-11-19 |
+| EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
+| EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable` | done 2026-11-25 |

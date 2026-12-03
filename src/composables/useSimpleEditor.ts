@@ -7,11 +7,11 @@
  *   • Hover lint tooltip
  *   • Ctrl+Click details   (floating info panel)
  *   • Ctrl+Space autocomplete (positioned dropdown)
- *
- * Zero external dependencies beyond Vue 3.
+ *   • Ctrl+/ toggle comment (GraphQL mode)
  */
 
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue-demi';
+import { toggleLineComment } from '../lib/format';
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -69,7 +69,8 @@ export interface UseSimpleEditorOptions {
 
 export interface SimpleEditorInstance {
   getValue: () => string;
-  setValue: (val: string) => void;
+  /** Replaces the text. With `notify`, `onChange` and `change` fire as for typed input. */
+  setValue: (val: string, notify?: boolean) => void;
   refresh: () => void;
   /** Manually push diagnostics (e.g. from an external language server) */
   setDiagnostics: (diags: LintDiagnostic[]) => void;
@@ -630,6 +631,17 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
       }
     }
 
+    // Ctrl+/ → toggle `# ` comments on the selected lines (GraphQL only; JSON has no comments)
+    if (ctrl && e.key === '/' && options.mode === 'graphql' && !textarea.readOnly) {
+      e.preventDefault();
+      const edit = toggleLineComment(textarea.value, textarea.selectionStart, textarea.selectionEnd);
+      textarea.value = edit.text;
+      textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+      updateHighlight();
+      triggerChange();
+      return;
+    }
+
     // Ctrl+Space → autocomplete
     if (ctrl && e.code === 'Space') {
       e.preventDefault();
@@ -656,10 +668,11 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
   // ── Public API ──────────────────────────────────────────────────────────────
   const instance: SimpleEditorInstance = {
     getValue: () => textarea.value,
-    setValue: val => {
+    setValue: (val, notify) => {
       textarea.value = val;
       updateHighlight();
-      scheduleLint();
+      if (notify) triggerChange();
+      else scheduleLint();
     },
     refresh: () => {
       updateHighlight();

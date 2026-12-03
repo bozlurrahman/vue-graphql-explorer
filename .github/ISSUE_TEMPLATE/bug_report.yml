@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For security problems, do not use this form; see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest setup that shows the bug. A query against the demo server (`npm run playground:server`) is ideal.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: vue-graphql-explorer version
+      placeholder: 0.1.1
+    validations:
+      required: true
+  - type: dropdown
+    id: vue
+    attributes:
+      label: Vue version
+      options:
+        - Vue 3
+        - Vue 2.7
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Framework and browser
+      placeholder: Nuxt 3.15, Chrome 131
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors or screenshots
+      description: Remove tokens and other secrets first.

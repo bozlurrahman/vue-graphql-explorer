@@ -17,6 +17,7 @@ import {
   type TabsState,
 } from '../lib/explorer';
 import { useStorageStore } from './storage';
+import { prettifyJson, prettifyQuery } from '../lib/format';
 import { computed, ref, shallowRef } from 'vue-demi';
 import type { SimpleEditorInstance } from '../composables/useSimpleEditor';
 
@@ -152,6 +153,22 @@ function editorStoreSetup() {
     if (currentTab) setEditorValues(currentTab);
   }
 
+  /** Formats the query (graphql-js `print`) and the variables and headers (JSON). Text that does not parse stays. */
+  function prettifyEditors(): void {
+    const editors: [SimpleEditorInstance | null, (text: string) => string | null][] = [
+      [queryEditor.value, prettifyQuery],
+      [variableEditor.value, prettifyJson],
+      [headerEditor.value, prettifyJson],
+    ];
+    for (const [editor, format] of editors) {
+      if (!editor) continue;
+      const current = editor.getValue();
+      const formatted = format(current);
+      // notify: the editors' onChange updates tab state (and the query's operation facts).
+      if (formatted !== null && formatted !== current) editor.setValue(formatted, true);
+    }
+  }
+
   function updateActiveTabValues(partialTab: Partial<Omit<TabState, 'id' | 'hash' | 'title'>>) {
     const updated = setPropertiesInActiveTab(tabState.value, partialTab);
     tabs.value = [...updated.tabs];
@@ -232,6 +249,7 @@ function editorStoreSetup() {
     moveTab,
     closeTab,
     updateActiveTabValues,
+    prettifyEditors,
     setOperationName,
     synchronizeActiveTabValues,
     setEditorValues,

@@ -15,13 +15,12 @@ import {
   type CompletionItem,
   type LintDiagnostic,
 } from '../composables/useSimpleEditor';
+import { useEditorShortcuts } from '../composables/useEditorShortcuts';
 import { getSelectedOperationName, type SimpleEditorInstanceWithOperationFacts } from '../lib/explorer';
 import { useEditorStore } from '../stores/editor';
-import { useExecutionStore } from '../stores/execution';
 import { useSchemaStore } from '../stores/schema';
 
 // ── Stores ───────────────────────────────────────────────────────────────────
-const executionCtx = useExecutionStore();
 const schemaStore = useSchemaStore();
 const editorStore = useEditorStore();
 const { initialQuery, setQueryEditor, updateActiveTabValues } = editorStore;
@@ -171,13 +170,8 @@ watch(
   { immediate: true },
 );
 
-// ── Keyboard shortcuts ────────────────────────────────────────────────────────
-function handleKeyDown(e: KeyboardEvent) {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    e.preventDefault();
-    executionCtx?.run?.();
-  }
-}
+// ── Keyboard shortcuts (Ctrl+Enter, Ctrl+Shift+P) ────────────────────────────
+const handleKeyDown = useEditorShortcuts();
 </script>
 
 <template>

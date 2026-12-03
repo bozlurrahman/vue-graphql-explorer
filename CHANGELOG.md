@@ -6,6 +6,36 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Prettify: a toolbar button and Ctrl+Shift+P format the query (graphql-js `print`) and the variables and headers
+  (JSON). Text that does not parse is left as it is.
+- Copy query (toolbar) and copy response (response pane), with "Copied" feedback.
+- A line above the response with the duration, the size, and for subscriptions the time to the first event and
+  the event count.
+- An "Invalid JSON" badge on the Variables tab while the variables do not parse as a JSON object.
+- Search in the documentation explorer over type and field names. Arrow keys and Enter pick a result.
+- Ctrl+/ comments or uncomments the selected lines in the query editor.
+- `urlEditable` prop: an endpoint input in the session header, with a reset to `url`.
+  - It takes a full `http://` or `https://` URL. A relative `url` prop is shown as a full URL.
+  - Host `headers` are sent only to the origin of `url`. For another origin, only the header editor's headers
+    are sent and `wsUrl` is ignored.
+- For contributors:
+  - Rewritten `CONTRIBUTING.md`, plus `SECURITY.md` and GitHub issue and pull request templates.
+  - A demo GraphQL server for the playgrounds (`npm run playground:server`), with HTTP and both websocket
+    protocols, so no other project is needed.
+
+### Fixed
+
+- Session tabs: the tab and close buttons showed browser button styling, and the close icon was large and always
+  visible. They now match the rest of the toolbar, and the close icon shows only on the active or hovered tab.
+
+### Removed
+
+- Unused internal code: source files, icons and exports that nothing imported, commented-out code, and about 1,900
+  lines of CSS for elements the explorer does not render (CodeMirror, radix). The public API and the rendered UI
+  do not change.
+
 ## [0.1.1] - 2026-11-19
 
 ### Security
