@@ -279,7 +279,7 @@ Then update the status table below.
 | EXP-07 | SSR-safe import | done 2026-11-19 |
 | EXP-08 | Unit and component tests; CI matrix Vue 2.7 / Vue 3; lockfile | done 2026-11-19 |
 | EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer` | done 2026-11-22 on intelli-app-operations branch `exp-09-explorer-package` (`b1c152156`, `^0.1.1`); branch not pushed or merged |
-| EXP-10 | Publish from CI with provenance | done 2026-11-19 (`0.1.0`, `0.1.1` on npm with provenance) |
+| EXP-10 | Publish from CI with provenance | done 2026-11-19 (`0.1.0`, `0.1.1` on npm with provenance); `0.2.0` tagged 2026-12-03 (EXP-13, EXP-14) |
 | EXP-11 | Admin-only introspection in production | done 2026-11-22, option (b), intelli-app-operations SEC-19 (`b1c152156`, `58e596d77`); same branch, not merged |
 | EXP-12 | Docs | done 2026-11-19 |
 | EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
