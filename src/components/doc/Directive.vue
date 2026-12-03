@@ -10,7 +10,8 @@ defineProps<{
   directive: DirectiveNode;
 }>();
 </script>
-<style>
+
+<style scoped>
 .graphiql-doc-explorer-directive {
   color: hsl(var(--color-secondary));
 }

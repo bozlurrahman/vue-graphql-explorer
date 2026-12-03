@@ -23,16 +23,23 @@ const emit = defineEmits(['click']);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
-  color: #333;
+  border-radius: var(--border-radius-4);
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
 }
 
 .toolbar-btn:hover {
-  background: #e8e8e8;
+  background: hsla(var(--color-neutral), var(--alpha-background-light));
+  color: hsl(var(--color-neutral));
 }
 
 .toolbar-btn.active {
-  background: #d0e4ff;
-  color: #0066cc;
+  background: hsla(var(--color-neutral), var(--alpha-background-medium));
+  color: hsl(var(--color-neutral));
+}
+
+/* Plugin icons come in as HTML strings of different sizes. */
+.toolbar-btn :deep(svg) {
+  height: 18px;
+  width: 18px;
 }
 </style>

@@ -61,7 +61,6 @@ const allTypes = computed(() =>
 );
 </script>
 
-<!-- <style src="./schema-documentation.css" scoped></style> -->
 <style scoped>
 .graphiql-doc-explorer-root-type {
   color: hsl(var(--color-info));

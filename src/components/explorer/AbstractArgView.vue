@@ -464,4 +464,8 @@ const emptyValueNode = {} as ValueNode;
   min-height: 16px;
   user-select: none;
 }
+
+.abstract-arg-view :deep(svg) {
+  display: inline;
+}
 </style>

@@ -43,3 +43,9 @@ const args = computed<GraphQLArgument[]>(() =>
   'args' in props.field ? props.field.args.filter((arg: any) => !arg.deprecationReason) : [],
 );
 </script>
+
+<style scoped>
+.graphiql-doc-explorer-argument-multiple {
+  margin-left: var(--px-8);
+}
+</style>

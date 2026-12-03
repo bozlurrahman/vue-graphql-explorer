@@ -56,15 +56,15 @@ const asField = (value: unknown) => value as ExplorerFieldDef;
 }
 .header {
   padding: 12px;
-  border-bottom: 1px solid rgba(221, 221, 221, 0.1);
+  border-bottom: 1px solid hsla(var(--color-neutral), var(--alpha-background-heavy));
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(248, 248, 248, 0.1);
 }
 .back {
   background: none;
   border: none;
+  color: inherit;
   cursor: pointer;
 }
 .content {
@@ -72,21 +72,8 @@ const asField = (value: unknown) => value as ExplorerFieldDef;
   padding: 16px;
   overflow: auto;
 }
-.root-type {
-  padding: 8px;
-  cursor: pointer;
-  border-bottom: 1px solid #eee;
-}
-.root-type:hover {
-  background: #f0f8ff;
-}
-.type-desc {
-  margin-bottom: 16px;
-  color: #444;
-  font-style: italic;
-}
-.fields h4 {
-  margin: 16px 0 8px;
-  color: #666;
+/* :deep: the spaced elements are rendered by the type, field and schema documentation components. */
+.content > div > :deep(*) {
+  margin-bottom: var(--px-20);
 }
 </style>

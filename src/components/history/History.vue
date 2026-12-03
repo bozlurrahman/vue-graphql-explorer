@@ -1,34 +1,42 @@
-<!-- components/History.vue -->
 <template>
   <section aria-label="History" class="graphiql-history">
     <div class="graphiql-history-header">
-      History
-      <Button
+      <strong>History</strong>
+      <UnStyledButton
         v-if="clearStatus || items.length > 0"
-        :state="clearStatus || undefined"
+        type="button"
+        class="graphiql-history-clear"
         :disabled="!items.length"
         @click="handleClearStatus"
       >
-        {{ clearStatus ? { success: 'Cleared', error: 'Failed to Clear' }[clearStatus] : 'Clear' }}
-      </Button>
+        {{ clearStatus ? { success: 'Cleared', error: 'Failed to clear' }[clearStatus] : 'Clear' }}
+      </UnStyledButton>
     </div>
 
-    <ul v-if="favorites.length" class="graphiql-history-items">
-      <HistoryItem v-for="item in favorites" :key="item.index" :item="item" />
-    </ul>
+    <div class="graphiql-history-body">
+      <p v-if="!favorites.length && !items.length" class="graphiql-history-empty">Queries you run show here.</p>
 
-    <div v-if="favorites.length && items.length" class="graphiql-history-item-spacer" />
+      <template v-if="favorites.length">
+        <h3 class="graphiql-history-section">Favorites</h3>
+        <ul class="graphiql-history-items">
+          <HistoryItem v-for="item in favorites" :key="item.index" :item="item" />
+        </ul>
+      </template>
 
-    <ul v-if="items.length" class="graphiql-history-items">
-      <HistoryItem v-for="item in items" :key="item.index" :item="item" />
-    </ul>
+      <template v-if="items.length">
+        <h3 v-if="favorites.length" class="graphiql-history-section">Recent</h3>
+        <ul class="graphiql-history-items">
+          <HistoryItem v-for="item in items" :key="item.index" :item="item" />
+        </ul>
+      </template>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue-demi';
 import HistoryItem from './HistoryItem.vue';
-import Button from '../Button.vue';
+import UnStyledButton from '../UnStyledButton.vue';
 import { useHistoryStore } from '../../stores/history';
 
 const { items: all, deleteFromHistory } = useHistoryStore();
@@ -71,3 +79,56 @@ function handleClearStatus() {
   }
 }
 </script>
+
+<style scoped>
+/* History panel: header like the doc explorer's, one row per query, actions on hover */
+.graphiql-history {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.graphiql-history-header {
+  align-items: center;
+  border-bottom: 1px solid hsla(var(--color-neutral), var(--alpha-background-heavy));
+  display: flex;
+  justify-content: space-between;
+  padding: var(--px-12);
+}
+
+.graphiql-history-header > button.graphiql-history-clear {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  font-size: var(--font-size-hint);
+  padding: var(--px-4) var(--px-8);
+}
+
+.graphiql-history-header > button.graphiql-history-clear:hover {
+  background: hsla(var(--color-neutral), var(--alpha-background-light));
+  color: hsl(var(--color-neutral));
+}
+
+.graphiql-history-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--px-8);
+}
+
+.graphiql-history-empty {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  font-size: var(--font-size-hint);
+  margin: var(--px-8) var(--px-4);
+}
+
+.graphiql-history-section {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  font-size: var(--font-size-hint);
+  font-weight: var(--font-weight-medium);
+  margin: var(--px-8) var(--px-4) var(--px-4);
+}
+
+.graphiql-history-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+</style>

@@ -474,20 +474,35 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
         row.appendChild(det);
       }
 
-      row.addEventListener('mousedown', e => {
-        e.preventDefault();
-        acSelected = i;
-        acceptAc();
-      });
-      row.addEventListener('mouseover', () => {
-        acSelected = i;
-        renderAc();
-      });
+      row.dataset.index = String(i);
       acBox.appendChild(row);
     });
-    const sel = acBox.children[acSelected] as HTMLElement;
-    sel?.scrollIntoView({ block: 'nearest' });
+    selectAc(acSelected);
   }
+
+  // Moves the highlight without rebuilding the rows. Rebuilding on hover replaced the row under the pointer, which
+  // fired mouseover again, so a click landed on the box instead of a row and picked nothing.
+  function selectAc(index: number) {
+    acSelected = index;
+    Array.from(acBox.children).forEach((row, i) => row.classList.toggle('se-ac-selected', i === index));
+    (acBox.children[index] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' });
+  }
+
+  const acRowIndex = (e: Event) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('.se-ac-item');
+    return row ? Number(row.dataset.index) : -1;
+  };
+  acBox.addEventListener('mousedown', e => {
+    e.preventDefault(); // keep focus (and the caret) in the textarea
+    const index = acRowIndex(e);
+    if (index < 0) return;
+    acSelected = index;
+    acceptAc();
+  });
+  acBox.addEventListener('mouseover', e => {
+    const index = acRowIndex(e);
+    if (index >= 0 && index !== acSelected) selectAc(index);
+  });
 
   function acceptAc() {
     const item = acItems[acSelected];
@@ -495,9 +510,11 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
     const insert = item.insertText ?? item.label;
     const pos = textarea.selectionStart;
     const val = textarea.value;
+    // Replace the whole word around the caret, so accepting inside a misspelled name leaves no tail behind.
     const ws = wordStart(val, pos);
+    const we = wordEnd(val, pos);
 
-    textarea.value = val.slice(0, ws) + insert + val.slice(pos);
+    textarea.value = val.slice(0, ws) + insert + val.slice(we);
     const np = ws + insert.length;
     textarea.selectionStart = textarea.selectionEnd = np;
 
@@ -510,6 +527,12 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
   function wordStart(text: string, pos: number): number {
     let i = pos;
     while (i > 0 && /[\w$]/.test(text[i - 1] || '')) i--;
+    return i;
+  }
+
+  function wordEnd(text: string, pos: number): number {
+    let i = pos;
+    while (i < text.length && /[\w$]/.test(text[i] || '')) i++;
     return i;
   }
 
@@ -609,14 +632,12 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
     if (acOpen) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        acSelected = (acSelected + 1) % acItems.length;
-        renderAc();
+        selectAc((acSelected + 1) % acItems.length);
         return;
       }
       if (e.key === 'ArrowUp') {
         e.preventDefault();
-        acSelected = (acSelected - 1 + acItems.length) % acItems.length;
-        renderAc();
+        selectAc((acSelected - 1 + acItems.length) % acItems.length);
         return;
       }
       if (e.key === 'Enter' || e.key === 'Tab') {

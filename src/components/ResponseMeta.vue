@@ -38,3 +38,34 @@ const copyResponse = () => copy('response', editorStore.responseEditor?.getValue
     </UnStyledButton>
   </div>
 </template>
+
+<style scoped>
+/* Line above the response: duration, size, events, copy */
+.graphiql-container .graphiql-response-meta {
+  align-items: center;
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  display: flex;
+  font-size: var(--font-size-hint);
+  gap: var(--px-8);
+  justify-content: flex-end;
+  min-height: var(--px-24);
+  padding: var(--px-4) var(--px-16) 0;
+}
+
+.graphiql-container .graphiql-response-meta button.graphiql-response-copy {
+  align-items: center;
+  display: flex;
+  gap: var(--px-4);
+  padding: var(--px-2) var(--px-6);
+}
+
+.graphiql-container .graphiql-response-copy > span:first-child {
+  display: flex;
+}
+
+.graphiql-container .graphiql-response-copy :deep(svg) {
+  display: block;
+  height: var(--px-12);
+  width: var(--px-12);
+}
+</style>

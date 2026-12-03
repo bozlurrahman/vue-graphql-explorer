@@ -23,7 +23,8 @@ const computedClass = computed(() =>
 const renderedMarkdown = computed(() => renderMarkdown(props.markdown));
 </script>
 <style>
-/* Markdown descriptions and deprecation reasons in the doc explorer. */
+/* Markdown descriptions and deprecation reasons in the doc explorer. Not scoped: the markdown is inserted with
+   v-html, which scoped styles do not reach. */
 
 .graphiql-markdown-description,
 .graphiql-markdown-deprecation {

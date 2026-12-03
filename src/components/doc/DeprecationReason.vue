@@ -14,7 +14,8 @@ defineProps<{
   preview?: boolean;
 }>();
 </script>
-<style>
+
+<style scoped>
 .graphiql-doc-explorer-deprecation {
   background-color: hsla(var(--color-warning), var(--alpha-background-light));
   border: 1px solid hsl(var(--color-warning));

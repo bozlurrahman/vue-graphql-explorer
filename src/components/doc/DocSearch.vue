@@ -131,3 +131,82 @@ const optionId = (index: number) => `${listId}-${index}`;
     </ul>
   </div>
 </template>
+
+<style scoped>
+/* Doc explorer search */
+.graphiql-doc-explorer-search {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  margin-bottom: var(--px-16);
+}
+
+.graphiql-doc-explorer-search-input {
+  align-items: center;
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+  border-radius: var(--border-radius-4);
+  display: flex;
+  padding: var(--px-8) var(--px-12);
+}
+
+.graphiql-doc-explorer-search-input :deep(svg) {
+  display: block;
+  height: var(--px-12);
+  width: var(--px-12);
+}
+
+.graphiql-doc-explorer-search [role='combobox'] {
+  background-color: transparent;
+  border: none;
+  color: hsl(var(--color-neutral));
+  margin-left: var(--px-4);
+  width: 100%;
+}
+
+.graphiql-doc-explorer-search [role='combobox']:focus {
+  outline: none;
+}
+
+.graphiql-doc-explorer-search [role='listbox'] {
+  background-color: hsl(var(--color-base));
+  border: var(--popover-border);
+  border-radius: var(--border-radius-4);
+  box-shadow: var(--popover-box-shadow);
+  font-size: var(--font-size-body);
+  list-style: none;
+  margin: var(--px-4) 0 0;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: var(--px-4);
+}
+
+.graphiql-doc-explorer-search [role='option'] {
+  border-radius: var(--border-radius-4);
+  cursor: pointer;
+  overflow-x: hidden;
+  padding: var(--px-6) var(--px-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graphiql-doc-explorer-search [role='option'].active,
+.graphiql-doc-explorer-search [role='option']:hover {
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+}
+
+.graphiql-doc-explorer-search-type {
+  color: hsl(var(--color-info));
+}
+
+.graphiql-doc-explorer-search-field {
+  color: hsl(var(--color-warning));
+}
+
+.graphiql-doc-explorer-search-divider {
+  font-size: var(--font-size-hint);
+  font-weight: var(--font-weight-medium);
+  padding: var(--px-8) var(--px-12) var(--px-4);
+}
+
+.graphiql-doc-explorer-search-empty {
+  padding: var(--px-8) var(--px-12);
+}
+</style>

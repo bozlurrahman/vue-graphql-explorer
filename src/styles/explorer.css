@@ -1,21 +1,49 @@
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+/* One scrollbar style for every scrolling area in the explorer (panels, editors, autocomplete, dialogs).
+   Scoped to the explorer so the host page keeps its own scrollbars; colors follow the light and dark themes. */
+.graphiql-container ::-webkit-scrollbar,
+.graphiql-dialog-overlay ::-webkit-scrollbar {
+  /* 8px: wide enough to grab with the mouse. */
+  width: 8px;
+  height: 8px;
 }
-::-webkit-scrollbar-thumb {
-  background-color: #94a3b8;
-  border-radius: 0.25rem;
+
+.graphiql-container ::-webkit-scrollbar-thumb,
+.graphiql-dialog-overlay ::-webkit-scrollbar-thumb {
+  background-color: hsla(var(--color-neutral), var(--alpha-tertiary));
+  border-radius: 4px;
 }
-::-webkit-scrollbar-track {
-  background-color: #f1f5f9;
+
+.graphiql-container ::-webkit-scrollbar-thumb:hover,
+.graphiql-dialog-overlay ::-webkit-scrollbar-thumb:hover {
+  background-color: hsla(var(--color-neutral), var(--alpha-secondary));
 }
+
+.graphiql-container ::-webkit-scrollbar-track,
+.graphiql-dialog-overlay ::-webkit-scrollbar-track {
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+}
+
+.graphiql-container ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox. Not for browsers with ::-webkit-scrollbar: there scrollbar-color would replace the rules above. */
+@supports not selector(::-webkit-scrollbar) {
+  .graphiql-container * {
+    scrollbar-color: hsla(var(--color-neutral), var(--alpha-tertiary))
+      hsla(var(--color-neutral), var(--alpha-background-light));
+    scrollbar-width: thin;
+  }
+}
+
 .graphiql-container * {
   box-sizing: border-box;
   font-variant-ligatures: none;
 }
 
 .graphiql-container,
-.graphiql-tooltip {
+.graphiql-tooltip,
+.graphiql-dialog-overlay {
   /* Colors */
   --color-primary: 320, 95%, 43%;
   --color-secondary: 242, 51%, 61%;
@@ -65,10 +93,8 @@
   --border-radius-12: 12px;
 
   /* Popover styles (tooltip, dialog, etc) */
-  --popover-box-shadow:
-    0px 6px 20px rgba(59, 76, 106, 0.13), 0px 1.34018px 4.46726px rgba(59, 76, 106, 0.0774939),
-    0px 0.399006px 1.33002px rgba(59, 76, 106, 0.0525061);
-  --popover-border: none;
+  --popover-box-shadow: none;
+  --popover-border: 1px solid hsla(var(--color-neutral), var(--alpha-background-heavy));
 
   /* Layout */
   --sidebar-width: 40px;
@@ -78,7 +104,8 @@
 
 @media (prefers-color-scheme: dark) {
   body:not(.graphiql-light) .graphiql-container,
-  body:not(.graphiql-light) .graphiql-tooltip {
+  body:not(.graphiql-light) .graphiql-tooltip,
+  body:not(.graphiql-light) .graphiql-dialog-overlay {
     --color-primary: 338, 100%, 67%;
     --color-secondary: 243, 100%, 77%;
     --color-tertiary: 188, 100%, 44%;
@@ -95,7 +122,8 @@
 }
 
 body.graphiql-dark .graphiql-container,
-body.graphiql-dark .graphiql-tooltip {
+body.graphiql-dark .graphiql-tooltip,
+body.graphiql-dark .graphiql-dialog-overlay {
   --color-primary: 338, 100%, 67%;
   --color-secondary: 243, 100%, 77%;
   --color-tertiary: 188, 100%, 44%;
@@ -122,7 +150,6 @@ body.graphiql-dark .graphiql-tooltip {
 .graphiql-container input {
   color: hsl(var(--color-neutral));
   font-family: var(--font-family);
-  font-size: var(--font-size-caption);
 }
 
 .graphiql-container input::placeholder {
@@ -137,231 +164,8 @@ body.graphiql-dark .graphiql-tooltip {
   outline: hsl(var(--color-primary)) auto 1px;
 }
 
-:is(.graphiql-button, button.graphiql-button):hover,
-:is(.graphiql-button, button.graphiql-button):active {
-  background-color: hsla(var(--color-neutral), var(--alpha-background-medium));
-}
-
-:is(.graphiql-button, button.graphiql-button):focus {
-  outline: hsla(var(--color-neutral), var(--alpha-background-heavy)) auto 1px;
-}
-
-.graphiql-button-success:is(.graphiql-button, button.graphiql-button) {
-  background-color: hsla(var(--color-success), var(--alpha-background-heavy));
-}
-
-.graphiql-button-error:is(.graphiql-button, button.graphiql-button) {
-  background-color: hsla(var(--color-error), var(--alpha-background-heavy));
-}
-
-.graphiql-markdown-preview > :not(:first-child) {
-  display: none;
-}
-
-.graphiql-tooltip {
-  background: hsl(var(--color-base));
-  border: var(--popover-border);
-  border-radius: var(--border-radius-4);
-  box-shadow: var(--popover-box-shadow);
-  color: hsl(var(--color-neutral));
-  font-size: inherit;
-  padding: var(--px-4) var(--px-6);
-  font-family: var(--font-family);
-}
-.graphiql-history-header {
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-medium);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.graphiql-history-header button {
-  font-size: var(--font-size-inline-code);
-  padding: var(--px-6) var(--px-10);
-}
-
-.graphiql-history-items {
-  margin: var(--px-16) 0 0;
-  list-style: none;
-  padding: 0;
-}
-
-.graphiql-history-item {
-  border-radius: var(--border-radius-4);
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  display: flex;
-  font-size: var(--font-size-inline-code);
-  font-family: var(--font-family-mono);
-  height: 34px;
-}
-
-.graphiql-history-item:hover {
-  color: hsl(var(--color-neutral));
-  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
-}
-
-.graphiql-history-item:not(:first-child) {
-  margin-top: var(--px-4);
-}
-
-.graphiql-history-item.editable {
-  background-color: hsla(var(--color-primary), var(--alpha-background-medium));
-}
-
-.graphiql-history-item.editable > input {
-  background: transparent;
-  border: none;
-  flex: 1;
-  margin: 0;
-  outline: none;
-  padding: 0 var(--px-10);
-  width: 100%;
-}
-
-.graphiql-history-item.editable > input::placeholder {
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-}
-
-.graphiql-history-item.editable > button {
-  color: hsl(var(--color-primary));
-  padding: 0 var(--px-10);
-}
-
-.graphiql-history-item.editable > button:active {
-  background-color: hsla(var(--color-primary), var(--alpha-background-heavy));
-}
-
-.graphiql-history-item.editable > button:focus {
-  outline: hsl(var(--color-primary)) auto 1px;
-}
-
-.graphiql-history-item.editable > button > svg {
-  display: block;
-}
-
-button.graphiql-history-item-label {
-  flex: 1;
-  padding: var(--px-8) var(--px-10);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-button.graphiql-history-item-action {
-  align-items: center;
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  display: flex;
-  padding: var(--px-8) var(--px-6);
-}
-
-button.graphiql-history-item-action:hover {
-  color: hsl(var(--color-neutral));
-}
-
-button.graphiql-history-item-action > svg {
-  height: 14px;
-  width: 14px;
-}
-
-.graphiql-history-item-spacer {
-  height: var(--px-16);
-}
-.graphiql-doc-explorer-default-value {
-  color: hsl(var(--color-success));
-}
-a.graphiql-doc-explorer-type-name {
-  color: hsl(var(--color-warning));
-  text-decoration: none;
-}
-a.graphiql-doc-explorer-type-name:hover {
-  text-decoration: underline;
-}
-a.graphiql-doc-explorer-type-name:focus {
-  outline: hsl(var(--color-warning)) auto 1px;
-}
-
-.graphiql-doc-explorer-argument > * + * {
-  margin-top: var(--px-12);
-}
-
-.graphiql-doc-explorer-argument-name {
-  color: hsl(var(--color-secondary));
-}
-
-.graphiql-doc-explorer-argument-deprecation {
-  background-color: hsla(var(--color-warning), var(--alpha-background-light));
-  border: 1px solid hsl(var(--color-warning));
-  border-radius: var(--border-radius-4);
-  color: hsl(var(--color-warning));
-  padding: var(--px-8);
-}
-
-.graphiql-doc-explorer-argument-deprecation-label {
-  font-size: var(--font-size-hint);
-  font-weight: var(--font-weight-medium);
-}
-.graphiql-doc-explorer-deprecation {
-  background-color: hsla(var(--color-warning), var(--alpha-background-light));
-  border: 1px solid hsl(var(--color-warning));
-  border-radius: var(--px-4);
-  color: hsl(var(--color-warning));
-  padding: var(--px-8);
-}
-
-.graphiql-doc-explorer-deprecation-label {
-  font-size: var(--font-size-hint);
-  font-weight: var(--font-weight-medium);
-}
-.graphiql-doc-explorer-directive {
-  color: hsl(var(--color-secondary));
-}
-.graphiql-doc-explorer-section-title {
-  align-items: center;
-  display: flex;
-  font-size: var(--font-size-hint);
-  font-weight: var(--font-weight-medium);
-  line-height: 1;
-}
-
-.graphiql-doc-explorer-section-title > svg {
-  height: var(--px-16);
-  margin-right: var(--px-8);
-  width: var(--px-16);
-}
-
-.graphiql-doc-explorer-section-content {
-  margin-left: var(--px-8);
-  margin-top: var(--px-16);
-}
-
-.graphiql-doc-explorer-section-content > * + * {
-  margin-top: var(--px-16);
-}
-.graphiql-doc-explorer-root-type {
-  color: hsl(var(--color-info));
-}
-
-a.graphiql-doc-explorer-field-name {
-  color: hsl(var(--color-info));
-  text-decoration: none;
-}
-a.graphiql-doc-explorer-field-name:hover {
-  text-decoration: underline;
-}
-a.graphiql-doc-explorer-field-name:focus {
-  outline: hsl(var(--color-info)) auto 1px;
-}
 .graphiql-doc-explorer-item > :not(:first-child) {
   margin-top: var(--px-12);
-}
-
-.graphiql-doc-explorer-argument-multiple {
-  margin-left: var(--px-8);
-}
-
-.graphiql-doc-explorer-enum-value {
-  color: hsl(var(--color-info));
 }
 
 .graphiql-editor {
@@ -369,6 +173,7 @@ a.graphiql-doc-explorer-field-name:focus {
   position: relative;
   width: 100%;
 }
+
 .graphiql-editor.hidden {
   /* Just setting `display: none;` would break the editor gutters */
   left: -9999px;
@@ -377,225 +182,6 @@ a.graphiql-doc-explorer-field-name:focus {
   visibility: hidden;
 }
 
-/* Everything */
-.graphiql-container {
-  background-color: hsl(var(--color-base));
-  display: flex;
-  height: 100%;
-  margin: 0;
-  overflow: hidden;
-  width: 100%;
-}
-/* The sidebar */
-.graphiql-container .graphiql-sidebar {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--px-8);
-  width: var(--sidebar-width);
-}
-.graphiql-container .graphiql-sidebar .graphiql-sidebar-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--px-8);
-}
-.graphiql-container .graphiql-sidebar button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  height: calc(var(--sidebar-width) - (2 * var(--px-8)));
-  width: calc(var(--sidebar-width) - (2 * var(--px-8)));
-}
-.graphiql-container .graphiql-sidebar button.active {
-  color: hsl(var(--color-neutral));
-}
-.graphiql-container .graphiql-sidebar button:not(:first-child) {
-  margin-top: var(--px-4);
-}
-.graphiql-container .graphiql-sidebar button > svg {
-  height: var(--px-20);
-  width: var(--px-20);
-}
-/* The main content, i.e. everything except the sidebar */
-.graphiql-container .graphiql-main {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}
-/* The current session and tabs */
-.graphiql-container .graphiql-sessions {
-  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
-  /* Adding the 8px of padding to the inner border radius of the query editor */
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0%;
-  max-height: 100%;
-  min-width: 0;
-}
-/* The session header containing tabs and the logo */
-.graphiql-container .graphiql-session-header {
-  align-items: center;
-  display: flex;
-  justify-content: space-between;
-  height: var(--session-header-height);
-}
-/* The button to add a new tab */
-button.graphiql-tab-add {
-  height: 100%;
-  padding: var(--px-4);
-}
-button.graphiql-tab-add > svg {
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  display: block;
-  height: var(--px-16);
-  width: var(--px-16);
-}
-
-/* The editor of the session */
-.graphiql-container .graphiql-session {
-  display: flex;
-  flex: 1;
-  padding: 0 var(--px-8) var(--px-8);
-}
-/* All editors (query, variable, headers) */
-.graphiql-container .graphiql-editors {
-  background-color: hsl(var(--color-base));
-  border-radius: calc(var(--border-radius-12));
-  box-shadow: var(--popover-box-shadow);
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.graphiql-container .graphiql-editors.full-height {
-  /* margin-top: calc(var(--px-8) - var(--session-header-height)); */
-  margin-top: 0;
-}
-/* The query editor and the toolbar */
-.graphiql-container .graphiql-query-editor {
-  border-bottom: 1px solid hsla(var(--color-neutral), var(--alpha-background-heavy));
-  padding: var(--px-16);
-  column-gap: var(--px-16);
-  display: flex;
-  width: 100%;
-}
-/* The vertical toolbar next to the query editor */
-.graphiql-container .graphiql-toolbar {
-  width: var(--toolbar-width);
-}
-.graphiql-container .graphiql-toolbar > * + * {
-  margin-top: var(--px-8);
-}
-
-/* The tab bar for editor tools */
-.graphiql-container .graphiql-editor-tools {
-  cursor: row-resize;
-  display: flex;
-  width: 100%;
-  column-gap: var(--px-8);
-  padding: var(--px-8);
-}
-.graphiql-container .graphiql-editor-tools button {
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-}
-.graphiql-container .graphiql-editor-tools button.active {
-  color: hsl(var(--color-neutral));
-}
-/* The tab buttons to switch between editor tools */
-.graphiql-container .graphiql-editor-tools > button:not(.graphiql-toggle-editor-tools) {
-  padding: var(--px-8) var(--px-12);
-}
-.graphiql-container .graphiql-editor-tools .graphiql-toggle-editor-tools {
-  margin-left: auto;
-}
-/* An editor tool, e.g. variable or header editor */
-.graphiql-container .graphiql-editor-tool {
-  flex: 1;
-  padding: var(--px-16);
-}
-
-.graphiql-container .graphiql-toolbar,
-.graphiql-container .graphiql-editor-tools,
-.graphiql-container .graphiql-editor-tool {
-  position: relative;
-}
-/* The response view */
-.graphiql-container .graphiql-response {
-  --editor-background: transparent;
-  display: flex;
-  width: 100%;
-  flex-direction: column;
-}
-/* The results editor wrapping container */
-.graphiql-container .graphiql-response .result-window {
-  position: relative;
-  flex: 1;
-}
-
-/* The plugin container */
-.graphiql-container .graphiql-plugin {
-  border-left: 1px solid hsla(var(--color-neutral), var(--alpha-background-heavy));
-  flex: 1;
-  overflow-y: auto;
-  padding-right: 0;
-}
-/* Generic drag bar for horizontal resizing */
-.graphiql-horizontal-drag-bar {
-  width: var(--px-12);
-  cursor: col-resize;
-  width: var(--px-4);
-}
-.graphiql-horizontal-drag-bar:hover::after {
-  border: var(--px-2) solid hsla(var(--color-neutral), var(--alpha-background-heavy));
-  border-radius: var(--border-radius-2);
-  content: '';
-  display: block;
-  height: 25%;
-  margin: 0 auto;
-  position: relative;
-  /* (100% - 25%) / 2 = 37.5% */
-  top: 37.5%;
-  width: 0;
-}
-.graphiql-container .graphiql-chevron-icon {
-  color: hsla(var(--color-neutral), var(--alpha-tertiary));
-  display: block;
-  height: var(--px-12);
-  margin: var(--px-12);
-  width: var(--px-12);
-}
-/* Generic spin animation */
-.graphiql-spin {
-  animation: spin 0.8s linear 0s infinite;
-}
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.graphiql-explorer-root {
-  padding: var(--px-8);
-}
-.graphiql-explorer-root select {
-  background: hsl(var(--color-base)) !important;
-  border: 1px solid hsla(var(--color-neutral), var(--alpha-secondary));
-  border-radius: var(--border-radius-4);
-  color: hsl(var(--color-neutral)) !important;
-  margin: 0 var(--px-8);
-  padding: var(--px-4) var(--px-6);
-}
-
-.toolbar-button {
-  cursor: pointer;
-}
-
-.abstract-arg-view svg {
-  display: inline;
-}
 #graphiql {
   height: 100vh;
 }
@@ -605,165 +191,52 @@ button.graphiql-tab-add > svg {
   display: contents;
 }
 
-/* Toolbar buttons next to the query editor (prettify, copy query) */
-.graphiql-toolbar > span {
-  display: block;
-}
-.graphiql-container .graphiql-toolbar button.graphiql-toolbar-button {
-  display: flex;
+/* Dialogs (settings, shortcuts). They are portalled to <body>, outside .graphiql-container. */
+.graphiql-dialog-overlay {
   align-items: center;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  inset: 0;
   justify-content: center;
-  width: var(--toolbar-width);
-  height: var(--toolbar-width);
-}
-.graphiql-toolbar-icon {
-  color: hsla(var(--color-neutral), var(--alpha-tertiary));
-  display: block;
-  height: calc(var(--toolbar-width) - (var(--px-8) * 2));
-  width: calc(var(--toolbar-width) - (var(--px-8) * 2));
-}
-.graphiql-toolbar-icon svg {
-  display: block;
-  height: 100%;
-  width: 100%;
+  position: fixed;
+  z-index: 9999;
 }
 
-/* "Invalid JSON" next to the Variables tab */
-.graphiql-container .graphiql-json-badge {
-  align-self: center;
-  border-radius: var(--border-radius-4);
-  background-color: hsla(var(--color-error), var(--alpha-background-heavy));
-  color: hsl(var(--color-error));
-  font-size: var(--font-size-hint);
-  padding: var(--px-2) var(--px-6);
+.graphiql-dialog {
+  background: hsl(var(--color-base));
+  border: var(--popover-border);
+  border-radius: var(--border-radius-8);
+  color: hsl(var(--color-neutral));
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  max-width: 90vw;
+  padding: var(--px-20);
+  width: 420px;
 }
 
-/* Line above the response: duration, size, events, copy */
-.graphiql-container .graphiql-response-meta {
-  align-items: center;
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
+.graphiql-dialog h2 {
+  font-size: var(--font-size-h4);
+  font-weight: var(--font-weight-medium);
+  margin: 0 0 var(--px-16);
+}
+
+.graphiql-dialog-actions {
   display: flex;
-  font-size: var(--font-size-hint);
   gap: var(--px-8);
   justify-content: flex-end;
-  min-height: var(--px-24);
-  padding: var(--px-4) var(--px-16) 0;
-}
-.graphiql-container .graphiql-response-meta button.graphiql-response-copy {
-  align-items: center;
-  display: flex;
-  gap: var(--px-4);
-  padding: var(--px-2) var(--px-6);
-}
-.graphiql-container .graphiql-response-copy > span:first-child {
-  display: flex;
-}
-.graphiql-container .graphiql-response-copy svg {
-  display: block;
-  height: var(--px-12);
-  width: var(--px-12);
+  margin-top: var(--px-20);
 }
 
-/* Endpoint input in the session header (urlEditable) */
-.graphiql-container .graphiql-endpoint {
-  align-items: center;
-  display: flex;
-  flex: 0 1 360px;
-  gap: var(--px-8);
-  margin: 0 var(--px-12);
-  min-width: 0;
-}
-.graphiql-container .graphiql-endpoint-input {
-  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
-  border: 1px solid transparent;
-  border-radius: var(--border-radius-4);
-  color: hsl(var(--color-neutral));
-  flex: 1;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-hint);
-  min-width: 0;
-  padding: var(--px-6) var(--px-8);
-}
-.graphiql-container .graphiql-endpoint-input:focus {
-  border-color: hsla(var(--color-neutral), var(--alpha-background-heavy));
-  outline: none;
-}
-.graphiql-container .graphiql-endpoint-input.invalid {
-  border-color: hsl(var(--color-error));
-}
-.graphiql-container .graphiql-endpoint-note {
-  color: hsl(var(--color-warning));
-  font-size: var(--font-size-hint);
-  white-space: nowrap;
-}
-.graphiql-container .graphiql-endpoint button.graphiql-endpoint-reset {
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  font-size: var(--font-size-hint);
-  padding: var(--px-4) var(--px-6);
-}
-
-/* Doc explorer search */
-.graphiql-doc-explorer-search {
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  margin-bottom: var(--px-16);
-}
-.graphiql-doc-explorer-search-input {
-  align-items: center;
-  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
-  border-radius: var(--border-radius-4);
-  display: flex;
-  padding: var(--px-8) var(--px-12);
-}
-.graphiql-doc-explorer-search-input svg {
-  display: block;
-  height: var(--px-12);
-  width: var(--px-12);
-}
-.graphiql-doc-explorer-search [role='combobox'] {
-  background-color: transparent;
+.graphiql-dialog-actions button {
+  background: hsla(var(--color-neutral), var(--alpha-background-light));
   border: none;
-  color: hsl(var(--color-neutral));
-  margin-left: var(--px-4);
-  width: 100%;
-}
-.graphiql-doc-explorer-search [role='combobox']:focus {
-  outline: none;
-}
-.graphiql-doc-explorer-search [role='listbox'] {
-  background-color: hsl(var(--color-base));
-  border: var(--popover-border);
   border-radius: var(--border-radius-4);
-  box-shadow: var(--popover-box-shadow);
-  font-size: var(--font-size-body);
-  list-style: none;
-  margin: var(--px-4) 0 0;
-  max-height: 400px;
-  overflow-y: auto;
-  padding: var(--px-4);
-}
-.graphiql-doc-explorer-search [role='option'] {
-  border-radius: var(--border-radius-4);
+  color: inherit;
   cursor: pointer;
-  overflow-x: hidden;
+  font: inherit;
   padding: var(--px-6) var(--px-12);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.graphiql-doc-explorer-search [role='option'].active,
-.graphiql-doc-explorer-search [role='option']:hover {
-  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
-}
-.graphiql-doc-explorer-search-type {
-  color: hsl(var(--color-info));
-}
-.graphiql-doc-explorer-search-field {
-  color: hsl(var(--color-warning));
-}
-.graphiql-doc-explorer-search-divider {
-  font-size: var(--font-size-hint);
-  font-weight: var(--font-weight-medium);
-  padding: var(--px-8) var(--px-12) var(--px-4);
-}
-.graphiql-doc-explorer-search-empty {
-  padding: var(--px-8) var(--px-12);
+
+.graphiql-dialog-actions button:hover {
+  background: hsla(var(--color-neutral), var(--alpha-background-medium));
 }

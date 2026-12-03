@@ -132,4 +132,17 @@ button.graphiql-tab-close :deep(svg) {
   height: var(--px-8);
   width: var(--px-8);
 }
+
+/* The button to add a new tab */
+button.graphiql-tab-add {
+  height: 100%;
+  padding: var(--px-4);
+}
+
+button.graphiql-tab-add > :deep(svg) {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  display: block;
+  height: var(--px-16);
+  width: var(--px-16);
+}
 </style>

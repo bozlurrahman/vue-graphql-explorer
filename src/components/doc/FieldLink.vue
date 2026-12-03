@@ -19,9 +19,18 @@ function push() {
   docStore.push({ name: props.field.name, def: props.field });
 }
 </script>
+
 <style scoped>
 a.graphiql-doc-explorer-field-name {
   color: hsl(var(--color-info));
   text-decoration: none;
+}
+
+a.graphiql-doc-explorer-field-name:hover {
+  text-decoration: underline;
+}
+
+a.graphiql-doc-explorer-field-name:focus {
+  outline: hsl(var(--color-info)) auto 1px;
 }
 </style>
