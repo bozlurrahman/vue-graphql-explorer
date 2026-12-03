@@ -3,10 +3,12 @@
 `vue-graphql-explorer`: GraphiQL-style GraphQL explorer as one component library for Vue 2.7 and Vue 3, published
 to npm by the account `bozlur`. GitHub `bozlurrahman/vue-graphql-explorer` (remote via SSH alias `github-intelli`).
 
-- Work plan and status: `docs/PLAN.md` (items EXP-01 to EXP-12). Update its status table with every step.
+- Work plan and status: `docs/PLAN.md` (items EXP-01 to EXP-14). Update its status table with every step.
 - Code rules for the shared source, setup and checks: `CONTRIBUTING.md`. Read it before changing `src/`.
 - First user: the Intelli Apps admin panel in `/var/www/html/bysl/intelli-app-operations/nuxt` (EXP-09). That repo's
-  server (`server/`, port 30011) is the test backend for the playgrounds. EXP-09 and EXP-11 change that repo;
+  server (`server/`, port 30011) is a second test backend
+  (`VITE_PROXY_TARGET=http://localhost:30011 npm run dev`). The default backend is the demo server
+  (`npm run playground:server`, port 4000), so public contributors need nothing else. EXP-09 and EXP-11 change that repo;
   everything else happens here.
 
 ## Commands
@@ -14,6 +16,8 @@ to npm by the account `bozlur`. GitHub `bozlurrahman/vue-graphql-explorer` (remo
 ```bash
 npm run setup                     # root (Vue 3) + toolchain/vue2 (Vue 2.7 compiler)
 npm run lint && npm run typecheck && npm test && npm run build
+npm run playground:server         # demo GraphQL server on :4000 (HTTP + both websocket protocols)
+npm run playground                # demo server + Vue 3 playground (playground:vue2 for Vue 2.7)
 cd playground/vue3 && npm install && npm run dev    # same for playground/vue2
 ```
 

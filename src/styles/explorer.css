@@ -168,53 +168,6 @@ body.graphiql-dark .graphiql-tooltip {
   padding: var(--px-4) var(--px-6);
   font-family: var(--font-family);
 }
-.graphiql-tabs {
-  display: flex;
-  align-items: center;
-  overflow-x: auto;
-  padding: var(--px-4);
-}
-
-.graphiql-tabs > :not(:first-child) {
-  margin-left: var(--px-12);
-}
-
-.graphiql-tab {
-  align-items: stretch;
-  border-radius: var(--border-radius-8);
-  color: hsla(var(--color-neutral), var(--alpha-secondary));
-  display: flex;
-}
-
-.graphiql-tab > button.graphiql-tab-close {
-  visibility: hidden;
-}
-
-.graphiql-tab.graphiql-tab-active > button.graphiql-tab-close,
-.graphiql-tab:hover > button.graphiql-tab-close,
-.graphiql-tab:focus-within > button.graphiql-tab-close {
-  visibility: unset;
-}
-
-.graphiql-tab.graphiql-tab-active {
-  background-color: hsla(var(--color-neutral), var(--alpha-background-heavy));
-  color: hsla(var(--color-neutral), 1);
-}
-
-button.graphiql-tab-button {
-  padding: var(--px-4) 0 var(--px-4) var(--px-8);
-}
-
-button.graphiql-tab-close {
-  align-items: center;
-  display: flex;
-  padding: var(--px-4) var(--px-8);
-}
-
-button.graphiql-tab-close > svg {
-  height: var(--px-8);
-  width: var(--px-8);
-}
 .graphiql-history-header {
   font-size: var(--font-size-h2);
   font-weight: var(--font-weight-medium);
@@ -650,4 +603,167 @@ button.graphiql-tab-add > svg {
 /* Single-root wrapper for Vue 2 (no fragments) that adds no box of its own. */
 .graphiql-contents {
   display: contents;
+}
+
+/* Toolbar buttons next to the query editor (prettify, copy query) */
+.graphiql-toolbar > span {
+  display: block;
+}
+.graphiql-container .graphiql-toolbar button.graphiql-toolbar-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--toolbar-width);
+  height: var(--toolbar-width);
+}
+.graphiql-toolbar-icon {
+  color: hsla(var(--color-neutral), var(--alpha-tertiary));
+  display: block;
+  height: calc(var(--toolbar-width) - (var(--px-8) * 2));
+  width: calc(var(--toolbar-width) - (var(--px-8) * 2));
+}
+.graphiql-toolbar-icon svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+/* "Invalid JSON" next to the Variables tab */
+.graphiql-container .graphiql-json-badge {
+  align-self: center;
+  border-radius: var(--border-radius-4);
+  background-color: hsla(var(--color-error), var(--alpha-background-heavy));
+  color: hsl(var(--color-error));
+  font-size: var(--font-size-hint);
+  padding: var(--px-2) var(--px-6);
+}
+
+/* Line above the response: duration, size, events, copy */
+.graphiql-container .graphiql-response-meta {
+  align-items: center;
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  display: flex;
+  font-size: var(--font-size-hint);
+  gap: var(--px-8);
+  justify-content: flex-end;
+  min-height: var(--px-24);
+  padding: var(--px-4) var(--px-16) 0;
+}
+.graphiql-container .graphiql-response-meta button.graphiql-response-copy {
+  align-items: center;
+  display: flex;
+  gap: var(--px-4);
+  padding: var(--px-2) var(--px-6);
+}
+.graphiql-container .graphiql-response-copy > span:first-child {
+  display: flex;
+}
+.graphiql-container .graphiql-response-copy svg {
+  display: block;
+  height: var(--px-12);
+  width: var(--px-12);
+}
+
+/* Endpoint input in the session header (urlEditable) */
+.graphiql-container .graphiql-endpoint {
+  align-items: center;
+  display: flex;
+  flex: 0 1 360px;
+  gap: var(--px-8);
+  margin: 0 var(--px-12);
+  min-width: 0;
+}
+.graphiql-container .graphiql-endpoint-input {
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-4);
+  color: hsl(var(--color-neutral));
+  flex: 1;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-hint);
+  min-width: 0;
+  padding: var(--px-6) var(--px-8);
+}
+.graphiql-container .graphiql-endpoint-input:focus {
+  border-color: hsla(var(--color-neutral), var(--alpha-background-heavy));
+  outline: none;
+}
+.graphiql-container .graphiql-endpoint-input.invalid {
+  border-color: hsl(var(--color-error));
+}
+.graphiql-container .graphiql-endpoint-note {
+  color: hsl(var(--color-warning));
+  font-size: var(--font-size-hint);
+  white-space: nowrap;
+}
+.graphiql-container .graphiql-endpoint button.graphiql-endpoint-reset {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  font-size: var(--font-size-hint);
+  padding: var(--px-4) var(--px-6);
+}
+
+/* Doc explorer search */
+.graphiql-doc-explorer-search {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  margin-bottom: var(--px-16);
+}
+.graphiql-doc-explorer-search-input {
+  align-items: center;
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+  border-radius: var(--border-radius-4);
+  display: flex;
+  padding: var(--px-8) var(--px-12);
+}
+.graphiql-doc-explorer-search-input svg {
+  display: block;
+  height: var(--px-12);
+  width: var(--px-12);
+}
+.graphiql-doc-explorer-search [role='combobox'] {
+  background-color: transparent;
+  border: none;
+  color: hsl(var(--color-neutral));
+  margin-left: var(--px-4);
+  width: 100%;
+}
+.graphiql-doc-explorer-search [role='combobox']:focus {
+  outline: none;
+}
+.graphiql-doc-explorer-search [role='listbox'] {
+  background-color: hsl(var(--color-base));
+  border: var(--popover-border);
+  border-radius: var(--border-radius-4);
+  box-shadow: var(--popover-box-shadow);
+  font-size: var(--font-size-body);
+  list-style: none;
+  margin: var(--px-4) 0 0;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: var(--px-4);
+}
+.graphiql-doc-explorer-search [role='option'] {
+  border-radius: var(--border-radius-4);
+  cursor: pointer;
+  overflow-x: hidden;
+  padding: var(--px-6) var(--px-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.graphiql-doc-explorer-search [role='option'].active,
+.graphiql-doc-explorer-search [role='option']:hover {
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+}
+.graphiql-doc-explorer-search-type {
+  color: hsl(var(--color-info));
+}
+.graphiql-doc-explorer-search-field {
+  color: hsl(var(--color-warning));
+}
+.graphiql-doc-explorer-search-divider {
+  font-size: var(--font-size-hint);
+  font-weight: var(--font-weight-medium);
+  padding: var(--px-8) var(--px-12) var(--px-4);
+}
+.graphiql-doc-explorer-search-empty {
+  padding: var(--px-8) var(--px-12);
 }

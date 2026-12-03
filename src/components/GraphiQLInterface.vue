@@ -1,6 +1,6 @@
 <!-- src/components/gql/GraphiQLInterface.vue -->
 <script setup lang="ts">
-import { ref, watch } from 'vue-demi';
+import { computed, onBeforeUnmount, ref, watch } from 'vue-demi';
 import '../styles/explorer.css';
 import '../styles/simple-editor.css';
 import { DOC_EXPLORER_PLUGIN, ExplorerPlugin, HISTORY_PLUGIN, TAB_CLASS_PREFIX } from '../lib/explorer';
@@ -9,7 +9,9 @@ import { useDragResize } from '../composables/useDragResize';
 import ToolTip from './ToolTip.vue';
 import Spinner from './Spinner.vue';
 import HeaderEditor from './HeaderEditor.vue';
-import { ReloadIcon } from './icons';
+import { CopyIcon, PrettifyIcon, ReloadIcon } from './icons';
+import EndpointInput from './EndpointInput.vue';
+import ResponseMeta from './ResponseMeta.vue';
 import QueryEditor from './QueryEditor.vue';
 import ResponseEditor from './ResponseEditor.vue';
 import SettingsDialog from './SettingsDialog.vue';
@@ -25,6 +27,10 @@ import { usePluginStore } from '../stores/plugin';
 import { useSchemaStore } from '../stores/schema';
 import { useExplorerOptions } from '../stores/registry';
 import { useExplorerFetcher } from '../composables/useExplorerFetcher';
+import { useCopyText } from '../composables/useCopyText';
+import { jsonObjectStatus, type JsonStatus } from '../lib/format';
+import { useDocumentationStore } from '../stores/documentation';
+import { useEndpointStore } from '../stores/endpoint';
 
 const pluginResizeFirstRef = ref<HTMLElement | null>(null);
 const pluginResizeDragBarRef = ref<HTMLElement | null>(null);
@@ -47,6 +53,24 @@ const fetcher = useExplorerFetcher();
 const executionStore = useExecutionStore();
 executionStore.init({ fetcher });
 
+const endpoint = useEndpointStore();
+const docStore = useDocumentationStore();
+const { copied, copy } = useCopyText();
+const copyQuery = () => copy('query', editorStore.queryEditor?.getValue());
+
+// "Invalid JSON" next to the Variables tab, updated 300 ms after typing stops.
+const variablesStatus = ref<JsonStatus>(jsonObjectStatus(editorStore.activeTab?.variables));
+let variablesTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => editorStore.activeTab?.variables,
+  value => {
+    clearTimeout(variablesTimer);
+    variablesTimer = setTimeout(() => (variablesStatus.value = jsonObjectStatus(value)), 300);
+  },
+);
+onBeforeUnmount(() => clearTimeout(variablesTimer));
+const variablesInvalid = computed(() => variablesStatus.value === 'invalid');
+
 const pluginStore = usePluginStore();
 const schemaStore = useSchemaStore();
 const refetchSchema = () => schemaStore.introspect(fetcher, { force: true });
@@ -54,9 +78,11 @@ schemaStore.introspect(fetcher);
 
 // A different endpoint or credentials can mean a different schema.
 watch(
-  () => [options.url, options.headers, options.fetcher],
+  () => [endpoint.url, options.headers, options.fetcher],
   () => {
     schemaStore.reset();
+    // Doc pages point into the old schema.
+    docStore.reset();
     refetchSchema();
   },
 );
@@ -173,6 +199,7 @@ const toggleEditorTools = () => {
       <div ref="pluginResizeSecondRef" class="graphiql-sessions">
         <div class="graphiql-session-header">
           <Tabs aria-label="Select active operation" />
+          <EndpointInput v-if="endpoint.isEditable" />
         </div>
 
         <div
@@ -193,6 +220,26 @@ const toggleEditorTools = () => {
                   />
                   <div class="graphiql-toolbar" role="toolbar" aria-label="Editor Commands">
                     <ExecuteButton />
+                    <ToolTip label="Prettify (Ctrl+Shift+P)">
+                      <UnStyledButton
+                        type="button"
+                        class="graphiql-toolbar-button"
+                        aria-label="Prettify query, variables and headers"
+                        @click="editorStore.prettifyEditors()"
+                      >
+                        <PrettifyIcon class="graphiql-toolbar-icon" aria-hidden="true" />
+                      </UnStyledButton>
+                    </ToolTip>
+                    <ToolTip :label="copied === 'query' ? 'Copied' : 'Copy query'">
+                      <UnStyledButton
+                        type="button"
+                        class="graphiql-toolbar-button"
+                        :aria-label="copied === 'query' ? 'Query copied' : 'Copy query'"
+                        @click="copyQuery"
+                      >
+                        <CopyIcon class="graphiql-toolbar-icon" aria-hidden="true" />
+                      </UnStyledButton>
+                    </ToolTip>
                     <slot name="toolbar" />
                   </div>
                 </section>
@@ -210,6 +257,7 @@ const toggleEditorTools = () => {
                   >
                     Variables
                   </UnStyledButton>
+                  <span v-if="variablesInvalid" class="graphiql-json-badge" role="status">Invalid JSON</span>
 
                   <UnStyledButton
                     type="button"
@@ -279,6 +327,7 @@ const toggleEditorTools = () => {
             <div class="graphiql-response">
               <span v-if="executionStore.isSubscribed">Listening...</span>
               <Spinner v-else-if="executionStore.isFetching" />
+              <ResponseMeta />
               <ResponseEditor />
             </div>
           </div>

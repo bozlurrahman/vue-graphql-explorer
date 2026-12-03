@@ -28,4 +28,10 @@ export interface GraphqlExplorerProps {
   storageKey?: string;
   /** Query for a new tab when nothing is stored yet. */
   defaultQuery?: string;
+  /**
+   * Shows an input where the user can change the endpoint. Default: `false`. Host `headers` are sent only to the
+   * origin of `url`; for another origin only the header editor's headers are sent, and `wsUrl` is ignored.
+   * Has no effect with a custom `fetcher`.
+   */
+  urlEditable?: boolean;
 }

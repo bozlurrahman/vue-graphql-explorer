@@ -127,6 +127,158 @@ describe(`<GraphqlExplorer> on Vue ${vueMajor}`, () => {
   });
 });
 
+describe('toolbar, response line and doc search', () => {
+  const textarea = (wrapper: Awaited<ReturnType<typeof mountWith>>, selector: string) =>
+    wrapper.find(selector).element as unknown as HTMLTextAreaElement;
+
+  it('prettifies the query with the toolbar button', async () => {
+    const wrapper = await mountWith({
+      url: '/graphql',
+      fetcher: mockFetcher(),
+      defaultQuery: 'query Tags{tags{label}}',
+    });
+    await wrapper.find('button[aria-label="Prettify query, variables and headers"]').trigger('click');
+    await settle();
+    expect(textarea(wrapper, '.graphiql-query-editor textarea').value).toBe(
+      'query Tags {\n  tags {\n    label\n  }\n}',
+    );
+  });
+
+  it('shows duration and size after a run', async () => {
+    const wrapper = await mountWith({ url: '/graphql', fetcher: mockFetcher(), defaultQuery: '{ tags { label } }' });
+    expect(wrapper.find('.graphiql-response-meta-summary').text()).toBe('');
+    await wrapper.find('.execute-btn').trigger('click');
+    await settle();
+    expect(wrapper.find('.graphiql-response-meta-summary').text()).toMatch(/^\d+ ms · \d+ B$/);
+  });
+
+  it('counts events for a subscription', async () => {
+    const fetcher = vi.fn(async (params: FetcherParams) => {
+      if (params.operationName === 'IntrospectionQuery') return { data: introspectionFromSchema(schema) };
+      return (async function* () {
+        yield { data: { tags: [] } };
+        yield { data: { tags: [{ label: 'a' }] } };
+      })();
+    });
+    const wrapper = await mountWith({ url: '/graphql', fetcher, defaultQuery: 'subscription S { tags { label } }' });
+    await wrapper.find('.execute-btn').trigger('click');
+    await settle();
+    expect(wrapper.find('.graphiql-response-meta-summary').text()).toMatch(
+      /^\d+ ms to first event · \d+ B · 2 events$/,
+    );
+  });
+
+  it('marks invalid variables JSON while typing', async () => {
+    const wrapper = await mountWith({ url: '/graphql', fetcher: mockFetcher(), defaultQuery: '{ tags { label } }' });
+    const variables = textarea(wrapper, '.graphiql-editor-tool textarea');
+    const typeAndWait = async (value: string) => {
+      variables.value = value;
+      variables.dispatchEvent(new Event('input'));
+      await settle();
+      await new Promise(resolve => setTimeout(resolve, 350)); // the badge updates 300 ms after typing stops
+      await settle();
+    };
+
+    await typeAndWait('{"id": ');
+    expect(wrapper.find('.graphiql-json-badge').exists()).toBe(true);
+    await typeAndWait('{"id": 1}');
+    expect(wrapper.find('.graphiql-json-badge').exists()).toBe(false);
+  });
+
+  it('finds a field in the doc search and opens it', async () => {
+    const wrapper = await mountWith({ url: '/graphql', fetcher: mockFetcher(), defaultQuery: '{ tags { label } }' });
+    await wrapper.find('button[aria-label="Documentation"]').trigger('click');
+    await settle();
+
+    const input = wrapper.find('.graphiql-doc-explorer-search input').element as HTMLInputElement;
+    input.value = 'lab';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    const option = wrapper.find('.graphiql-doc-explorer-search [role="option"]');
+    expect(option.text()).toBe('Tag.label');
+
+    await option.trigger('mousedown');
+    await settle();
+    expect(wrapper.find('.documentation .header').text()).toContain('label');
+  });
+});
+
+describe('endpoint input (urlEditable)', () => {
+  const introspection = () =>
+    new Response(JSON.stringify({ data: introspectionFromSchema(schema) }), {
+      headers: { 'content-type': 'application/json' },
+    });
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async () => introspection());
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const lastCall = () => {
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    return { url, headers: init.headers as Record<string, string> };
+  };
+
+  async function typeUrl(wrapper: Awaited<ReturnType<typeof mountWith>>, value: string) {
+    const input = wrapper.find('.graphiql-endpoint-input').element as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await wrapper.find('form.graphiql-endpoint').trigger('submit');
+    await settle();
+  }
+
+  it('is hidden unless the host opts in', async () => {
+    const wrapper = await mountWith({ url: 'https://api.example/graphql' });
+    expect(wrapper.find('.graphiql-endpoint').exists()).toBe(false);
+  });
+
+  it('reloads the schema from the typed URL, and sends host headers only to the url prop origin', async () => {
+    const wrapper = await mountWith({
+      url: 'https://api.example/graphql',
+      headers: { Authorization: 'Bearer secret' },
+      urlEditable: true,
+    });
+    expect(lastCall()).toMatchObject({ url: 'https://api.example/graphql' });
+    expect(lastCall().headers.Authorization).toBe('Bearer secret');
+
+    await typeUrl(wrapper, 'https://other.example/graphql');
+    expect(lastCall().url).toBe('https://other.example/graphql');
+    expect(lastCall().headers.Authorization).toBeUndefined();
+    expect(wrapper.find('.graphiql-endpoint-note').exists()).toBe(true);
+
+    await typeUrl(wrapper, 'https://api.example/v2/graphql');
+    expect(lastCall().url).toBe('https://api.example/v2/graphql');
+    expect(lastCall().headers.Authorization).toBe('Bearer secret');
+
+    await wrapper.find('.graphiql-endpoint-reset').trigger('click');
+    await settle();
+    expect(lastCall().url).toBe('https://api.example/graphql');
+    expect(wrapper.find('.graphiql-endpoint-reset').exists()).toBe(false);
+  });
+
+  it.each(['javascript:alert(1)', '/graphql', 'api.example/graphql'])(
+    'rejects %s: only a full http(s) URL is accepted',
+    async value => {
+      const wrapper = await mountWith({ url: 'https://api.example/graphql', urlEditable: true });
+      const calls = fetchMock.mock.calls.length;
+      await typeUrl(wrapper, value);
+      expect(fetchMock.mock.calls.length).toBe(calls);
+      expect(wrapper.find('.graphiql-endpoint-input').attributes('aria-invalid')).toBe('true');
+    },
+  );
+
+  it('shows a relative url prop as a full URL', async () => {
+    const wrapper = await mountWith({ url: '/graphql', urlEditable: true });
+    const input = wrapper.find('.graphiql-endpoint-input').element as HTMLInputElement;
+    expect(input.value).toBe(new URL('/graphql', window.location.href).href);
+    expect(input.value).toMatch(/^https?:\/\//);
+  });
+});
+
 describe('untrusted schema text', () => {
   it('shows a description with HTML as text, never as markup', async () => {
     const wrapper = await mountWith({ url: '/graphql', fetcher: mockFetcher(), defaultQuery: '{ tags { label } }' });

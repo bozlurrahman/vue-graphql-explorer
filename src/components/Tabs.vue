@@ -68,14 +68,14 @@ function onDragEnd() {
       @dragover="onDragOver($event, i)"
       @dragend="onDragEnd"
     >
-      <button type="button" class="graphiql-tab-button" @click="switchTab(i)">
+      <UnStyledButton type="button" class="graphiql-tab-button" @click="switchTab(i)">
         {{ tab.title || 'Untitled' }}
-      </button>
+      </UnStyledButton>
 
       <ToolTip label="Close Tab">
-        <button type="button" aria-label="Close Tab" class="graphiql-tab-close" @click.stop="closeTab(i)">
+        <UnStyledButton type="button" aria-label="Close Tab" class="graphiql-tab-close" @click.stop="closeTab(i)">
           <CloseIcon />
-        </button>
+        </UnStyledButton>
       </ToolTip>
     </li>
     <ToolTip label="Add tab">
@@ -103,12 +103,13 @@ function onDragEnd() {
   color: hsla(var(--color-neutral), var(--alpha-secondary));
   display: flex;
 }
-.graphiql-tab > button.graphiql-tab-close {
+/* The close button sits inside a ToolTip span, so these are descendant selectors. */
+.graphiql-tab .graphiql-tab-close {
   visibility: hidden;
 }
-.graphiql-tab.graphiql-tab-active > button.graphiql-tab-close,
-.graphiql-tab:hover > button.graphiql-tab-close,
-.graphiql-tab:focus-within > button.graphiql-tab-close {
+.graphiql-tab.graphiql-tab-active .graphiql-tab-close,
+.graphiql-tab:hover .graphiql-tab-close,
+.graphiql-tab:focus-within .graphiql-tab-close {
   visibility: unset;
 }
 
@@ -126,7 +127,8 @@ button.graphiql-tab-close {
   display: flex;
   padding: var(--px-4) var(--px-8);
 }
-button.graphiql-tab-close > svg {
+/* Icons render as <span><svg>, so the svg is not a direct child. */
+button.graphiql-tab-close :deep(svg) {
   height: var(--px-8);
   width: var(--px-8);
 }

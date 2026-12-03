@@ -2,10 +2,14 @@
 // `url`, `headers`, `fetcher` or `wsProtocol` apply to the next request without remounting.
 //
 // Headers: host `headers` first, then the header editor's headers on top. The merged headers go to the HTTP
-// request, or to the websocket connection params for subscriptions.
+// request, or to the websocket connection params for subscriptions. Host headers go only to the origin of the
+// `url` prop: for a URL typed into the endpoint input with another origin, they are left out (EXP-06).
+//
+// The endpoint is `useEndpointStore().url`: the `url` prop, or the typed URL when `urlEditable` is on.
 import { SubscriptionClient } from 'subscriptions-transport-ws';
 import { onScopeDispose } from 'vue-demi';
 import { createGraphiQLFetcher, type Fetcher } from '../lib/explorer';
+import { useEndpointStore } from '../stores/endpoint';
 import { useExplorerOptions } from '../stores/registry';
 import type { GraphqlExplorerProps } from '../types/public';
 
@@ -25,19 +29,25 @@ export function resolveWsUrl(options: Pick<GraphqlExplorerProps, 'url' | 'wsUrl'
 
 export function useExplorerFetcher(): Fetcher {
   const options = useExplorerOptions();
+  const endpoint = useEndpointStore();
+
+  // Host headers, or none when the endpoint is on another origin than the `url` prop.
+  const hostHeaders = () => (endpoint.isForeignOrigin ? Promise.resolve({}) : resolveHeaders(options.headers));
+  // `wsUrl` belongs to the `url` prop's server; a foreign endpoint gets its own ws:// / wss:// URL.
+  const wsUrl = () => resolveWsUrl({ url: endpoint.url, wsUrl: endpoint.isForeignOrigin ? undefined : options.wsUrl });
 
   // subscriptions-transport-ws keeps one client per URL. `lazy`: it connects on the first subscription only.
   let legacyClient: SubscriptionClient | null = null;
   let legacyClientUrl = '';
   function getLegacyClient(): SubscriptionClient {
-    const url = resolveWsUrl(options);
+    const url = wsUrl();
     if (!legacyClient || legacyClientUrl !== url) {
       legacyClient?.close();
       legacyClient = new SubscriptionClient(url, {
         lazy: true,
         reconnect: true,
         reconnectionAttempts: 10,
-        connectionParams: () => resolveHeaders(options.headers),
+        connectionParams: () => hostHeaders(),
       });
       legacyClientUrl = url;
     }
@@ -46,17 +56,17 @@ export function useExplorerFetcher(): Fetcher {
   onScopeDispose(() => legacyClient?.close());
 
   return async (params, opts) => {
-    const headers = { ...(await resolveHeaders(options.headers)), ...(opts?.headers ?? {}) };
+    const headers = { ...(await hostHeaders()), ...(opts?.headers ?? {}) };
     const merged = { ...opts, headers };
 
     if (options.fetcher) return options.fetcher(params, merged);
 
     const legacy = options.wsProtocol === 'subscriptions-transport-ws';
     const builtIn = createGraphiQLFetcher({
-      url: options.url,
+      url: endpoint.url,
       // Called lazily by the fetcher, for subscriptions only.
       ...(legacy ? { legacyClient: { request: (p: any) => getLegacyClient().request(p) } } : {}),
-      ...(!legacy ? { subscriptionUrl: resolveWsUrl(options) } : {}),
+      ...(!legacy ? { subscriptionUrl: wsUrl() } : {}),
     });
     return builtIn(params, merged);
   };

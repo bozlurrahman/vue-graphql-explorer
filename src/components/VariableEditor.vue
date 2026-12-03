@@ -2,8 +2,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue-demi';
 import { useSimpleEditor } from '../composables/useSimpleEditor';
+import { useEditorShortcuts } from '../composables/useEditorShortcuts';
 import { useEditorStore } from '../stores/editor';
-import { useExecutionStore } from '../stores/execution';
 
 // ── Props & emits ────────────────────────────────────────────────────────────
 const props = defineProps<{
@@ -14,7 +14,6 @@ defineEmits(['onClickReference']);
 
 // ── Stores ───────────────────────────────────────────────────────────────────
 const editorStore = useEditorStore();
-const executionCtx = useExecutionStore();
 
 // ── Editor init ──────────────────────────────────────────────────────────────
 const containerRef = ref<HTMLDivElement | null>(null);
@@ -43,14 +42,8 @@ watch(
   },
 );
 
-// ── Keyboard shortcuts ───────────────────────────────────────────────────────
-function handleKeyDown(e: KeyboardEvent) {
-  const ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && e.key === 'Enter') {
-    e.preventDefault();
-    executionCtx?.run?.();
-  }
-}
+// ── Keyboard shortcuts (Ctrl+Enter, Ctrl+Shift+P) ────────────────────────────
+const handleKeyDown = useEditorShortcuts();
 </script>
 
 <template>

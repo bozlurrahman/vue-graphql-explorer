@@ -6,6 +6,7 @@ import { computed } from 'vue-demi';
 import type { ExplorerFieldDef } from '../lib/explorer';
 import { useDocumentationStore } from '../stores/documentation';
 import { useSchemaStore } from '../stores/schema';
+import DocSearch from './doc/DocSearch.vue';
 import FieldDocumentation from './doc/FieldDocumentation.vue';
 import SchemaDocumentation from './doc/SchemaDocumentation.vue';
 import TypeDocumentation from './doc/TypeDocumentation.vue';
@@ -30,6 +31,7 @@ const asField = (value: unknown) => value as ExplorerFieldDef;
     </div>
 
     <div class="content">
+      <DocSearch v-if="schemaStore.schema && !schemaStore.isFetching" :schema="asSchema(schemaStore.schema)" />
       <div v-if="schemaStore.isFetching">Loading...</div>
       <div v-else-if="schemaStore.fetchError">{{ schemaStore.fetchError }}</div>
       <div v-else-if="!schemaStore.schema">No schema</div>

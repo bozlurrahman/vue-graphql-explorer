@@ -6,6 +6,7 @@
       :headers="headers"
       storage-key="playground"
       :default-query="defaultQuery"
+      url-editable
     />
   </div>
 </template>
@@ -13,7 +14,7 @@
 <script setup lang="ts">
 import { GraphqlExplorer } from 'vue-graphql-explorer/vue2';
 
-// Proxied by vite.config.ts to the local intelli-app-operations server.
+// Proxied by vite.config.ts to the demo server (or VITE_PROXY_TARGET).
 const url = import.meta.env.VITE_GRAPHQL_URL ?? '/graphql';
 
 // ?ws=legacy switches subscriptions to subscriptions-transport-ws.
