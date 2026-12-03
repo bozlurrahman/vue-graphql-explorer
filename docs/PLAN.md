@@ -140,8 +140,13 @@ How one source serves Vue 2 and Vue 3:
       them in separate tasks.
 - [x] **EXP-09 Nuxt admin integration** (work in intelli-app-operations). Built 2026-11-22 on intelli-app-operations
   branch `exp-09-explorer-package` (`b1c152156`), with `"vue-graphql-explorer": "^0.1.1"` from npm. `components/gql/`
-  and `pages/explorer/` are deleted; a migration adds `admin_explorer_list`. Open: the branch is not pushed or merged
-  to intelli-app-operations `main`.
+  and `pages/explorer/` are deleted; a migration adds `admin_explorer_list`. The branch was later merged into the
+  local `dev` branch.
+  - 2026-12-03: `^0.2.0` on intelli-app-operations `dev` (`660650b0c`). Checked: the installed package is 0.2.0
+    (`dist/vue3`), ESLint passes on the page, `nuxi typecheck` reports no error in it (248 errors in other files), and
+    in `nuxt dev` the page module resolves the package and the route redirects to login without a session. Not
+    checked: the page in a browser while signed in as an admin.
+  - Open: `dev` (36 commits ahead of `main`, with other work too) is not pushed or merged to `main`.
   - Develop against this repo (`npm link`, or `"file:../../vue-graphql-explorer"` in `nuxt/package.json`). Never
     commit the `file:` path; switch to the npm version range before merging.
   - New admin page `/admin/developer/explorer` behind `AuthMiddleware` with a new permission `admin_explorer_list`. It passes
@@ -278,7 +283,7 @@ Then update the status table below.
 | EXP-06 | Token through `headers`; credential headers never persisted or logged | done 2026-11-19 (variables open) |
 | EXP-07 | SSR-safe import | done 2026-11-19 |
 | EXP-08 | Unit and component tests; CI matrix Vue 2.7 / Vue 3; lockfile | done 2026-11-19 |
-| EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer` | done 2026-11-22 on intelli-app-operations branch `exp-09-explorer-package` (`b1c152156`, `^0.1.1`); branch not pushed or merged |
+| EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer` | done 2026-11-22 (`b1c152156`); `^0.2.0` 2026-12-03 (`660650b0c`) on intelli-app-operations local `dev`, not pushed or merged |
 | EXP-10 | Publish from CI with provenance | done 2026-11-19 (`0.1.0`, `0.1.1` on npm with provenance); `0.2.0` published 2026-12-03 with provenance (EXP-13, EXP-14) |
 | EXP-11 | Admin-only introspection in production | done 2026-11-22, option (b), intelli-app-operations SEC-19 (`b1c152156`, `58e596d77`); same branch, not merged |
 | EXP-12 | Docs | done 2026-11-19 |
