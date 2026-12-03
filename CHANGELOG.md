@@ -6,6 +6,8 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 
 - Prettify: a toolbar button and Ctrl+Shift+P format the query (graphql-js `print`) and the variables and headers
@@ -87,6 +89,7 @@ First public release.
 - Importing the package and server-side rendering do not touch `window`, `document` or `localStorage`. When the
   browser blocks storage, the explorer keeps its state in memory.
 
-[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bozlurrahman/vue-graphql-explorer/releases/tag/v0.1.0
