@@ -3,7 +3,7 @@
 import { vPortal } from '../directives/portal';
 import { onBeforeUnmount, ref } from 'vue-demi';
 import UnStyledButton from './UnStyledButton.vue';
-import { SettingsIcon } from './icons';
+import { KeyboardShortcutIcon } from './icons';
 
 const show = ref(false);
 
@@ -31,9 +31,9 @@ const shortcuts = [
   <div>
     <!-- Portal to body (was <Teleport>): first child, always rendered. -->
     <div v-portal>
-      <div v-if="show" class="dialog-overlay" @click.self="close">
-        <div class="dialog" @click.stop>
-          <h2>Keyboard Shortcuts</h2>
+      <div v-if="show" class="graphiql-dialog-overlay" @click.self="close">
+        <div class="graphiql-dialog" role="dialog" aria-label="Keyboard shortcuts" @click.stop>
+          <h2>Keyboard shortcuts</h2>
           <table>
             <tr v-for="s in shortcuts" :key="s.key">
               <td>
@@ -42,40 +42,29 @@ const shortcuts = [
               <td>{{ s.desc }}</td>
             </tr>
           </table>
-          <button @click="show = false">Close</button>
+          <div class="graphiql-dialog-actions">
+            <button @click="close">Close</button>
+          </div>
         </div>
       </div>
     </div>
-    <div title="Open settings dialog">
-      <UnStyledButton type="button" data-value="settings" aria-label="Open settings dialog" @click="open">
-        <SettingsIcon aria-hidden="true" />
+    <div title="Open keyboard shortcuts">
+      <UnStyledButton type="button" data-value="short-keys" aria-label="Open keyboard shortcuts" @click="open">
+        <KeyboardShortcutIcon aria-hidden="true" />
       </UnStyledButton>
     </div>
   </div>
 </template>
 
 <style scoped>
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-}
-
-.dialog {
-  background: white;
-  padding: 24px;
-  border-radius: 8px;
-  width: 420px;
-  max-width: 90vw;
+td {
+  padding: 4px 12px 4px 0;
 }
 kbd {
-  background: #eee;
-  padding: 2px 6px;
+  background: hsla(var(--color-neutral), var(--alpha-background-light));
   border-radius: 4px;
-  border: 1px solid #ccc;
+  font-family: var(--font-family-mono);
+  font-size: 13px;
+  padding: 2px 6px;
 }
 </style>

@@ -29,7 +29,8 @@ defineProps<{
 }>();
 const docStore = useDocumentationStore();
 </script>
-<style>
+
+<style scoped>
 a.graphiql-doc-explorer-type-name {
   color: hsl(var(--color-warning));
   text-decoration: none;

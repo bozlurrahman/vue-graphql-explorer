@@ -97,7 +97,7 @@ query Headers {
 | `src/stores/`      | State, one registry per explorer (`registry.ts`; no Pinia)                                             |
 | `src/composables/` | Editor, fetcher, drag-resize, shortcuts                                                                |
 | `src/lib/`         | Query builder and fetcher (`explorer.ts`), text helpers (`format.ts`), Vue 2/3 render helpers (`h.ts`) |
-| `src/styles/`      | Plain CSS (no Tailwind), CSS variables for light and dark mode                                         |
+| `src/styles/`      | Shared CSS (no Tailwind): theme variables for light and dark mode, base rules, the editor              |
 | `test/`            | Vitest: unit tests, and `test/component/` for component tests on both Vue versions                     |
 | `playground/`      | The two playground apps and the demo server (`playground/server/index.mjs`)                            |
 | `toolchain/vue2/`  | Vue 2.7 compiler and test setup, with its own `node_modules`                                           |
@@ -169,9 +169,16 @@ ESLint enforces most of these (`eslint.config.mjs`). The Vue 2 build and the pla
   `reactive()` converts nested objects in place.
 - CSS:
   - Plain CSS with the existing CSS variables, so light and dark mode keep working.
+  - A component's styles live in that component, in `<style scoped>`, with `graphiql-` prefixed class names.
+    - Use `:deep()` for markup a child component renders, and for icons and other `v-html` content (for example
+      `.my-button :deep(svg)`). Vue 2.7 gives a parent's scope only to a child's root element, so check both
+      playgrounds.
+    - Unscoped only when nearly everything is `v-html` content, as in `doc/MarkdownContent.vue`; say why in a comment.
+  - `src/styles/explorer.css` holds only what several components share: theme variables, base font and resets,
+    scrollbars, the `graphiql-contents` wrapper, editor and dialog rules. `src/styles/simple-editor.css` styles the
+    editor that `useSimpleEditor` builds in plain DOM.
   - Use `:deep()` only (no `>>>` or `/deep/`).
-  - To style an `UnStyledButton`, use a selector stronger than its scoped `all: unset` rule, for example
-    `.graphiql-container .parent button.my-class`.
+  - `UnStyledButton` resets its button with `:where()`, so any class you add to it wins.
 - SSR safety:
   - No `window`, `document`, `navigator` or `localStorage` at module level or in `setup`.
   - Put DOM work in `onMounted` or in event handlers.

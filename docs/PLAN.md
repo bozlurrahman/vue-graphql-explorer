@@ -244,6 +244,48 @@ How one source serves Vue 2 and Vue 3:
   svg inside a `<span>`), so the close icon was large and always visible. Now `UnStyledButton`, descendant selectors,
   and the unused duplicate tab rules in `explorer.css` removed. Checked in both playgrounds: add, switch and close a
   tab; the close icon shows only on the active or hovered tab.
+- 2026-12-03 (not committed): history panel and flat design. History rows wrapped and overlapped because each
+  button sat inside a `ToolTip` span and `UnStyledButton`'s scoped `all: unset` beat the row styles. History now uses
+  native titles, and `UnStyledButton` wraps its base rule in `:where()` so any caller's class wins. The sidebar
+  icons for settings and shortcuts were swapped, and the dialogs were unstyled (portalled outside the theme
+  variables). Shadows replaced with borders, emoji icons replaced with SVGs, and dead CSS removed (`Button.vue`,
+  `.graphiql-button`, unused rules in `Documentation.vue`). Checked: lint, typecheck, tests on Vue 3 and Vue 2.7,
+  build, and screenshots in headless Chrome of the history panel (rows, hover, edit), Docs, Explorer and both
+  dialogs in both playgrounds, plus history in the dark theme.
+  - Execute-button operation menu: it was unstyled, laid out inline, with `<div>` items. Now a positioned flat menu
+    with button items, focus on open, and Escape or an outside click closes it. Checked in both playgrounds:
+    picking `Hello` runs it, Escape and an outside click close the menu; screenshots light (Vue 3) and dark (Vue 2.7).
+  - Scrollbars: `explorer.css` styled `::-webkit-scrollbar` for the whole page (the host's too), and the editors,
+    autocomplete and info panel each had their own colors. Now one rule scoped to `.graphiql-container` and the
+    dialogs, in theme colors, plus `scrollbar-color` for Firefox only. Checked in screenshots, light (Vue 3) and
+    dark (Vue 2.7). The intelli admin page still darkens the editor scrollbar thumbs in its own CSS.
+  - Editor selection on long lines: `.se-textarea` (selection, transparent text) and `.se-highlight` (visible text)
+    wrapped differently: the textarea had the UA's 2px padding and a 5px scrollbar that the `overflow: hidden`
+    highlight did not reserve. Fix: `padding: 0` and `scrollbar-gutter: stable` on both. Checked in headless Chrome
+    with a 2000-char line: a mouse drag over visible characters 1500 to 1640 selected
+    `|0291…` before the fix and exactly the visible text after it, in both playgrounds. Not testable in jsdom (no layout).
+  - CSS moved to components: `explorer.css` from 803 to 236 lines (theme, base, scrollbars, shared editor and dialog
+    rules). Each component's rules went into an unscoped `<style>` in that component, selectors unchanged
+    (`GraphiQLInterface.vue` took the layout). Duplicates removed: rules already in `DeprecationReason`,
+    `DefaultValue`, `Directive`, `MarkdownContent`, `TypeLink`, `ExplorerSection`, and scoped copies in `FieldLink`,
+    `EnumValue`, `SchemaDocumentation`, `Argument`, `Arguments`. One global rule never applied
+    (`section-content > * + *` 16px, overridden by the component's 8px) and was dropped. Checked: 28 screenshots
+    (14 states, both playgrounds, light and dark) pixel-identical to before except the request duration text.
+  - Then scoped: every component block is `<style scoped>` except `doc/MarkdownContent.vue` (styles v-html markdown).
+    `:deep()` for v-html icons (`svg`), the sidebar buttons that `SettingsDialog` and `ShortcutsDialog` render, the
+    explorer's selects and toolbar buttons in child views, and `Documentation.vue`'s `.content > div > :deep(*)`
+    (moved there from `ExplorerSection`). Without that last `:deep`, Vue 2.7 lost a 20px gap (only a child's root
+    gets the parent scope there). Removed: a dead `.graphiql-doc-explorer-section-title > svg` rule and a duplicate
+    tooltip rule. Checked: same 28 screenshots, identical except the request duration and the wider scrollbar; Vue 3
+    and Vue 2.7 doc panels identical to each other.
+  - Scrollbars 5px to 8px with a darker thumb on hover: 5px was hard to grab in the editor (it was 6px before the
+    unification). Drag test: the editor scrolls with its scrollbar, and the long-line selection test still matches.
+  - Autocomplete click: `renderAc()` on every `mouseover` rebuilt the rows, so the row under the pointer kept being
+    replaced and the `mousedown` hit `.se-autocomplete`. Now hover toggles the class (`selectAc`), one delegated
+    `mousedown` on the box, and accept replaces `wordStart..wordEnd` (was `wordStart..caret`). Test:
+    `test/simple-editor.test.ts` (fails on the old code: hover replaced the row, inner-caret accept left a tail).
+    Headless Chrome, both playgrounds: real Ctrl+Space and click on `titel` with the caret at the end, inside and at
+    the start.
 
 ## Exit check 1 (2026-11-25)
 

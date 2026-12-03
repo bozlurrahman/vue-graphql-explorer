@@ -262,8 +262,9 @@ const asOperationType = (value: unknown) => value as OperationTypeNode;
 }
 
 .graphiql-explorer-root {
-  grow: 1;
   font-size: 14px;
+  padding: var(--px-12);
+  box-sizing: border-box;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: monospace, Consolas, Inconsolata, 'Droid Sans Mono', Monaco;
@@ -277,5 +278,19 @@ const asOperationType = (value: unknown) => value as OperationTypeNode;
 .graphiql-explorer-root > p {
   margin: auto;
   text-align: center;
+}
+
+/* The selects and toolbar buttons also sit in the child views (AbstractArgView, FieldView, RootView). */
+.graphiql-explorer-root :deep(select) {
+  background: hsl(var(--color-base)) !important;
+  border: 1px solid hsla(var(--color-neutral), var(--alpha-secondary));
+  border-radius: var(--border-radius-4);
+  color: hsl(var(--color-neutral)) !important;
+  margin: 0 var(--px-8);
+  padding: var(--px-4) var(--px-6);
+}
+
+.graphiql-explorer-root :deep(.toolbar-button) {
+  cursor: pointer;
 }
 </style>

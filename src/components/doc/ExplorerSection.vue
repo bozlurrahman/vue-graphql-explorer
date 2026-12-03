@@ -59,7 +59,8 @@ const TYPE_TO_ICON = {
 
 const icon = TYPE_TO_ICON[props.title];
 </script>
-<style>
+
+<style scoped>
 .graphiql-doc-explorer-section-title {
   align-items: center;
   display: flex;
@@ -68,21 +69,11 @@ const icon = TYPE_TO_ICON[props.title];
   font-weight: var(--font-weight-medium);
   line-height: 1;
 }
-.graphiql-doc-explorer-section-title > svg {
-  height: var(--px-16);
-  margin-right: var(--px-8);
-  width: var(--px-16);
-}
-
 .graphiql-doc-explorer-section-content {
   margin-left: var(--px-8);
   margin-top: var(--px-16);
 }
 .graphiql-doc-explorer-section-content > * + * {
   margin-top: var(--px-8);
-}
-
-.content > div > * {
-  margin-bottom: var(--px-20);
 }
 </style>

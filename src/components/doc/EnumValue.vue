@@ -15,6 +15,7 @@ defineProps<{
   value: GraphQLEnumValue;
 }>();
 </script>
+
 <style scoped>
 .graphiql-doc-explorer-enum-value {
   color: hsl(var(--color-info));

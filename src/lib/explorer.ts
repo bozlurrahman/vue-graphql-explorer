@@ -59,6 +59,8 @@ import { defineComponent, markRaw } from 'vue-demi';
 import { stripCredentialHeaders } from './credentials';
 import { hWithProps } from './h';
 import type { SimpleEditorInstance } from '../composables/useSimpleEditor';
+import docsIcon from '../components/icons/docs.svg?raw';
+import historyIcon from '../components/icons/history.svg?raw';
 
 export const TAB_CLASS_PREFIX = 'graphiql-session-tab-';
 export const STORAGE_KEY_TABS = 'tabState';
@@ -566,19 +568,19 @@ export type VariableToType = { [variable: string]: GraphQLInputType };
 
 export const DOC_EXPLORER_PLUGIN = markRaw({
   title: 'Documentation',
-  icon: '📖',
+  icon: docsIcon,
   content: Documentation,
 });
 
 export const HISTORY_PLUGIN = markRaw({
   title: 'History',
-  icon: '🕒',
+  icon: historyIcon,
   content: History,
 });
 
 export const ExplorerPlugin = markRaw({
   title: 'Explorer',
-  icon: `<svg style="width: 20px;" stroke-width="1.5" viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M18 6H20M22 6H20M20 6V4M20 6V8"></path><path d="M21 20H2C2 20 2 19 2 19V11H21C21 11 22 11 22 11V19C22 19 21 20 21 20Z"></path><path d="M2 11V4C2 4 2 4 2 4H8C8 4 9 4 9 4L12 6C12 6 12 7 12 7H14"></path></svg>`,
+  icon: `<svg stroke-width="1.5" viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M18 6H20M22 6H20M20 6V4M20 6V8"></path><path d="M21 20H2C2 20 2 19 2 19V11H21C21 11 22 11 22 11V19C22 19 21 20 21 20Z"></path><path d="M2 11V4C2 4 2 4 2 4H8C8 4 9 4 9 4L12 6C12 6 12 7 12 7H14"></path></svg>`,
   // A component, not a bare render function: Vue 2 treats a plain function in <component :is> as an
   // async component factory.
   content: defineComponent({

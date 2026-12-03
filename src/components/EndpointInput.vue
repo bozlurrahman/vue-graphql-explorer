@@ -63,3 +63,48 @@ function reset() {
     </UnStyledButton>
   </form>
 </template>
+
+<style scoped>
+/* Endpoint input in the session header (urlEditable) */
+.graphiql-container .graphiql-endpoint {
+  align-items: center;
+  display: flex;
+  flex: 0 1 360px;
+  gap: var(--px-8);
+  margin: 0 var(--px-12);
+  min-width: 0;
+}
+
+.graphiql-container .graphiql-endpoint-input {
+  background-color: hsla(var(--color-neutral), var(--alpha-background-light));
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-4);
+  color: hsl(var(--color-neutral));
+  flex: 1;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-hint);
+  min-width: 0;
+  padding: var(--px-6) var(--px-8);
+}
+
+.graphiql-container .graphiql-endpoint-input:focus {
+  border-color: hsla(var(--color-neutral), var(--alpha-background-heavy));
+  outline: none;
+}
+
+.graphiql-container .graphiql-endpoint-input.invalid {
+  border-color: hsl(var(--color-error));
+}
+
+.graphiql-container .graphiql-endpoint-note {
+  color: hsl(var(--color-warning));
+  font-size: var(--font-size-hint);
+  white-space: nowrap;
+}
+
+.graphiql-container .graphiql-endpoint button.graphiql-endpoint-reset {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  font-size: var(--font-size-hint);
+  padding: var(--px-4) var(--px-6);
+}
+</style>

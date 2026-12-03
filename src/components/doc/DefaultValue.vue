@@ -31,7 +31,8 @@ const ast = computed(() => {
   return null;
 });
 </script>
-<style>
+
+<style scoped>
 .graphiql-doc-explorer-default-value {
   color: hsl(var(--color-success));
 }

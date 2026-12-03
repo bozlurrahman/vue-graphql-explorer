@@ -45,6 +45,11 @@
   width: 100%;
   height: 100%;
   box-sizing: border-box;
+  /* Both layers must wrap a long line at the same points, or a selection in the textarea covers other characters
+     than the ones shown. So: no padding (a textarea has 2px by default), and the same scrollbar gutter, which the
+     highlight reserves too although it never scrolls by itself. */
+  padding: 0;
+  scrollbar-gutter: stable;
   font: inherit;
   line-height: inherit;
   tab-size: 2;
@@ -166,18 +171,6 @@
   text-overflow: ellipsis;
 }
 
-/* Scrollbar inside AC box */
-.se-autocomplete::-webkit-scrollbar {
-  width: 6px;
-}
-.se-autocomplete::-webkit-scrollbar-track {
-  background: transparent;
-}
-.se-autocomplete::-webkit-scrollbar-thumb {
-  background: rgba(52, 69, 131, 0.8);
-  border-radius: 2px;
-}
-
 /* ── Info panel (Ctrl+Click) ────────────────────────────────── */
 .se-info-panel {
   display: none;
@@ -233,18 +226,6 @@
 }
 .se-info-close:hover {
   color: var(--se-fg);
-}
-
-/* Scrollbar inside info panel */
-.se-info-panel::-webkit-scrollbar {
-  width: 4px;
-}
-.se-info-panel::-webkit-scrollbar-track {
-  background: transparent;
-}
-.se-info-panel::-webkit-scrollbar-thumb {
-  background: rgba(205, 214, 244, 0.2);
-  border-radius: 2px;
 }
 
 /* ── Syntax token colours (Catppuccin Mocha palette) ────────── */
@@ -320,24 +301,4 @@
 .se-light .se-lint-tooltip {
   background: #dce0e8;
   color: #d20f39;
-}
-
-/* ── Editor-level scrollbars ────────────────────────────────── */
-.se-highlight::-webkit-scrollbar,
-.se-textarea::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.se-highlight::-webkit-scrollbar-track,
-.se-textarea::-webkit-scrollbar-track {
-  background: transparent;
-}
-.se-highlight::-webkit-scrollbar-thumb,
-.se-textarea::-webkit-scrollbar-thumb {
-  background: rgba(205, 214, 244, 0.15);
-  border-radius: 3px;
-}
-.se-highlight::-webkit-scrollbar-thumb:hover,
-.se-textarea::-webkit-scrollbar-thumb:hover {
-  background: rgba(205, 214, 244, 0.3);
 }

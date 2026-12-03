@@ -6,6 +6,36 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Fixed
+
+- History panel: rows no longer wrap or overlap. Long queries and labels are cut off with an ellipsis, the actions
+  (edit, favorite, delete) show on hover or keyboard focus, and a favorite keeps its star. The panel has a header
+  like the doc explorer, "Favorites" and "Recent" sections, a flat "Clear" button and an empty-state line.
+- Execute button menu (shown when the query has more than one operation): it had no styling, rendered its items in
+  the toolbar's flow and spilled over the response pane. It now opens as a flat menu below the button with the
+  operation type next to each name. Items are buttons, the first one gets focus, and Escape or a click outside
+  closes it.
+- Autocomplete (Ctrl+Space): clicking a suggestion did nothing. Hovering rebuilt the list, the rebuilt row under
+  the pointer fired another hover, and the click landed on the list box instead of the row. Hover now only moves the
+  highlight. Accepting a suggestion also replaces the whole word around the caret, so a correction made inside a
+  misspelled name (`resource_iden|tfier`) leaves no tail behind.
+- Editors: on a long wrapped line, a mouse selection covered other characters than the ones shown, so copy gave
+  different text (and a different length). The visible text and the hidden textarea that holds the selection wrapped
+  at different widths: the textarea had the browser's 2px padding and a scrollbar the visible layer did not reserve.
+  Both layers now have no padding and the same scrollbar gutter.
+- History label editing: Escape now cancels, and Enter saves to the right history entry.
+- The settings and keyboard-shortcuts buttons in the sidebar had each other's icon and label.
+- Dialogs (settings, keyboard shortcuts) used the page's default font and browser buttons, and stayed white in the
+  dark theme. They now use the explorer's font, colors and flat buttons.
+
+### Changed
+
+- Flatter look: the editor card has a thin border instead of a shadow, and tooltips and dialogs use a border too.
+- Scrollbars: one 8px style for every scrolling area (panels, editors, response, autocomplete, dialogs), in the
+  theme's colors for light and dark. The explorer no longer restyles the host page's scrollbars.
+- Sidebar: the documentation and history buttons use line icons instead of emoji. The active button is grey, not
+  pink, and the sidebar buttons follow the dark theme.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

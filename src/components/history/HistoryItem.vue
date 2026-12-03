@@ -3,59 +3,54 @@
   <li :class="clsx('graphiql-history-item', isEditable && 'editable')">
     <template v-if="isEditable">
       <input ref="inputRef" type="text" :value="item.label" placeholder="Type a label" @keydown="handleKeyDown" />
-      <UnStyledButton type="button" @click="handleSave">Save</UnStyledButton>
-      <UnStyledButton type="button" @click="handleClose">
-        <CloseIcon />
+      <UnStyledButton type="button" class="graphiql-history-item-action" @click="handleSave">Save</UnStyledButton>
+      <UnStyledButton type="button" class="graphiql-history-item-action" aria-label="Cancel" @click="handleClose">
+        <CloseIcon aria-hidden="true" />
       </UnStyledButton>
     </template>
     <template v-else>
-      <ToolTip label="Set active">
-        <UnStyledButton
-          type="button"
-          class="graphiql-history-item-label"
-          aria-label="Set active"
-          @click="handleHistoryItemClick"
-        >
-          {{ displayName }}
-        </UnStyledButton>
-      </ToolTip>
-      <ToolTip label="Edit label">
-        <UnStyledButton
-          type="button"
-          class="graphiql-history-item-action"
-          aria-label="Edit label"
-          @click="handleEditLabel"
-        >
-          <PenIcon aria-hidden="true" />
-        </UnStyledButton>
-      </ToolTip>
-      <ToolTip :label="item.favorite ? 'Remove favorite' : 'Add favorite'">
-        <UnStyledButton
-          type="button"
-          class="graphiql-history-item-action"
-          :aria-label="item.favorite ? 'Remove favorite' : 'Add favorite'"
-          @click="handleToggleFavorite"
-        >
-          <component :is="item.favorite ? StarFilledIcon : StarIcon" aria-hidden="true" />
-        </UnStyledButton>
-      </ToolTip>
-      <ToolTip label="Delete from history">
-        <UnStyledButton
-          type="button"
-          class="graphiql-history-item-action"
-          aria-label="Delete from history"
-          @click="handleDeleteItemFromHistory"
-        >
-          <TrashIcon aria-hidden="true" />
-        </UnStyledButton>
-      </ToolTip>
+      <!-- Native titles, not ToolTip: its wrapper span would sit between the row's flex box and the buttons. -->
+      <UnStyledButton
+        type="button"
+        class="graphiql-history-item-label"
+        :title="displayName"
+        @click="handleHistoryItemClick"
+      >
+        {{ displayName }}
+      </UnStyledButton>
+      <UnStyledButton
+        type="button"
+        class="graphiql-history-item-action"
+        title="Edit label"
+        aria-label="Edit label"
+        @click="handleEditLabel"
+      >
+        <PenIcon aria-hidden="true" />
+      </UnStyledButton>
+      <UnStyledButton
+        type="button"
+        :class="clsx('graphiql-history-item-action', item.favorite && 'is-favorite')"
+        :title="item.favorite ? 'Remove favorite' : 'Add favorite'"
+        :aria-label="item.favorite ? 'Remove favorite' : 'Add favorite'"
+        @click="handleToggleFavorite"
+      >
+        <component :is="item.favorite ? StarFilledIcon : StarIcon" aria-hidden="true" />
+      </UnStyledButton>
+      <UnStyledButton
+        type="button"
+        class="graphiql-history-item-action"
+        title="Delete from history"
+        aria-label="Delete from history"
+        @click="handleDeleteItemFromHistory"
+      >
+        <TrashIcon aria-hidden="true" />
+      </UnStyledButton>
     </template>
   </li>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue-demi';
-import ToolTip from '../ToolTip.vue';
 import { clsx } from '../../lib/clsx';
 import { formatQuery } from '../../lib/explorer';
 import type { QueryStoreItem } from '../../stores/history';
@@ -119,15 +114,69 @@ function handleToggleFavorite() {
 }
 
 function handleKeyDown(e: KeyboardEvent) {
-  if (e.key === 'Esc') {
+  if (e.key === 'Escape') {
     isEditable.value = false;
   } else if (e.key === 'Enter') {
-    isEditable.value = false;
-    editLabel({ ...props.item, label: (e.target as HTMLInputElement).value });
+    handleSave();
   }
 }
 </script>
 
 <style scoped>
-/* Assuming style.css content is included or imported */
+.graphiql-history-item {
+  align-items: center;
+  border-radius: var(--border-radius-4);
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  display: flex;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-inline-code);
+  height: 30px;
+}
+
+.graphiql-history-item:hover,
+.graphiql-history-item:focus-within,
+.graphiql-history-item.editable {
+  background: hsla(var(--color-neutral), var(--alpha-background-light));
+  color: hsl(var(--color-neutral));
+}
+
+.graphiql-history-item > input {
+  background: transparent;
+  border: none;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  padding: 0 var(--px-8);
+}
+
+.graphiql-history-item > button.graphiql-history-item-label {
+  flex: 1;
+  background: none;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--px-8);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.graphiql-history-item > button.graphiql-history-item-action {
+  background: none;
+  display: flex;
+  padding: var(--px-4);
+}
+
+.graphiql-history-item > button.graphiql-history-item-action:hover {
+  color: hsl(var(--color-primary));
+}
+
+.graphiql-history-item-action :deep(svg) {
+  height: 14px;
+  width: 14px;
+}
+
+/* Actions show on hover or keyboard focus; a favorite keeps its star. */
+.graphiql-history-item:not(:hover):not(:focus-within):not(.editable)
+  > button:not(.graphiql-history-item-label):not(.is-favorite) {
+  visibility: hidden;
+}
 </style>
