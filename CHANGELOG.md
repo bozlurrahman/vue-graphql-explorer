@@ -6,7 +6,19 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Changed
+
+- Subscriptions: the response pane lists every payload, newest first, instead of showing only the last one. Each
+  payload starts with a `// HH:MM:SS · #n` line (local time, count from the first payload). The pane keeps the last
+  100 payloads. An error that ends the subscription is added on top, and the payloads received before it stay.
+
 ### Fixed
+
+- Subscriptions to an endpoint with a trailing slash (`http://localhost:30011/graphql/`) never connected: the
+  websocket URL kept the slash, and websocket servers such as Apollo match the path exactly and refuse the upgrade
+  with 400. The websocket URL derived from the endpoint now drops a trailing slash. A `wsUrl` prop is used as given.
+- `wsProtocol: 'subscriptions-transport-ws'`: headers from the header editor (such as `authorization`) were not sent
+  as connection params, only the host `headers`. They are now sent; a changed header opens a new socket.
 
 - History panel: rows no longer wrap or overlap. Long queries and labels are cut off with an ellipsis, the actions
   (edit, favorite, delete) show on hover or keyboard focus, and a favorite keeps its star. The panel has a header
@@ -19,6 +31,33 @@ contain breaking changes; they are listed under **Breaking**.
   the pointer fired another hover, and the click landed on the list box instead of the row. Hover now only moves the
   highlight. Accepting a suggestion also replaces the whole word around the caret, so a correction made inside a
   misspelled name (`resource_iden|tfier`) leaves no tail behind.
+- Explorer: choosing a value in a dropdown (enum and Boolean arguments, such as `distinct`) wrote `null` into the
+  query instead of the chosen value.
+- Explorer: arguments that take a list of input objects, such as Prisma's `orderBy: [AyahOrderByWithRelationInput!]`,
+  were written as one object (`orderBy: {id: desc, number: asc}`), which Prisma rejects. They are now written with
+  one field per element, in the order the fields were checked: `orderBy: [{id: desc}, {number: asc}]`. A typed list
+  shows in the explorer as before. The same applies to nested lists such as `AND`, `OR` and `NOT`; for `OR` and
+  `NOT` the split form means each field is its own condition.
+- Explorer: turning a variable argument back into a literal (the `$` button) wrote `null` when the variable had no
+  default value, and an input object set to `null` could not be expanded again. The argument now takes the
+  variable's value from the variables editor, else the variable's default value, else the value checking the
+  argument writes (`{}` for an input object). A `null` argument shows unchecked, and a click gives it a value.
+- Explorer: turning an argument with a value into a variable (the `$` button) dropped the value. The value now
+  becomes the variable's default value: `where: {number: {equals: 10}}` gives
+  `$where: AyahWhereInput = {number: {equals: 10}}`, and the `$` button turns it back into the same literal. When
+  the value holds another variable without a default value, the new variable gets no default value.
+- Explorer: unchecking an argument that held a variable (`take: $take`) left `$take` declared but unused, a
+  validation error. The definition is now removed with the argument; definitions the operation did not use before
+  stay. Checking the argument again writes the variable's default value (`take: 2`).
+- Explorer: the `$` button of a field inside an input object (`where: {text: {in: "sss"}}`) wrote `text: $text`
+  without defining `$text`, and a second click did nothing. Both directions now work at any depth:
+  `$text: StringFilter = {in: "sss"}` and back to the literal. A taken name gets a number (`$text1`).
+  In a fragment the variable is defined in the operations that spread it, and dropped from them again when no
+  longer used.
+- Explorer: arguments that take a list of scalars or enums (`in: [Int!]`, `distinct: [AyahScalarFieldEnum!]`)
+  showed one text box that printed `[object Object]` for a list and wrote a single value back. They now show a list
+  editor: one input (or dropdown for enums and Boolean) per value, `×` to remove a value and `+` to add one. A
+  single value in the query shows as a one-element list. A newly checked list argument starts with one value.
 - Editors: on a long wrapped line, a mouse selection covered other characters than the ones shown, so copy gave
   different text (and a different length). The visible text and the hidden textarea that holds the selection wrapped
   at different widths: the textarea had the browser's 2px padding and a scrollbar the visible layer did not reserve.

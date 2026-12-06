@@ -131,13 +131,7 @@ describe.each<WsProtocol>(['graphql-ws', 'subscriptions-transport-ws'])('wsProto
       headers: async () => ({ Authorization: 'Bearer t1' }),
     });
     const values = await collect(await subscribeTo(fetcher, 'subscription W { whoami }', { 'x-editor': 'e1' }));
-    if (wsProtocol === 'graphql-ws') {
-      expect(values).toEqual([{ data: { whoami: 'Bearer t1 / e1' } }]);
-    } else {
-      // The legacy client opens one socket per URL with the host headers only (header-editor headers are
-      // per request, and its connection params are fixed when the socket opens).
-      expect(values).toEqual([{ data: { whoami: 'Bearer t1 / -' } }]);
-    }
+    expect(values).toEqual([{ data: { whoami: 'Bearer t1 / e1' } }]);
     dispose();
   });
 

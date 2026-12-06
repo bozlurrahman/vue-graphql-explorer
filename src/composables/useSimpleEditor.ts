@@ -742,9 +742,22 @@ function safeReplace(html: string, pattern: RegExp, fn: (m: string, ...g: string
 }
 
 function tokenize(code: string, mode: SimpleEditorMode): string {
-  if (mode === 'json' || mode === 'graphql-results') return tokenizeJSON(code);
+  if (mode === 'graphql-results') return tokenizeResults(code);
+  if (mode === 'json') return tokenizeJSON(code);
   if (mode === 'graphql' || mode === 'graphql-variables') return tokenizeGraphQL(code);
   return escapeHtml(code);
+}
+
+/**
+ * JSON, plus whole `//` lines: the response pane heads each subscription payload with one. Comment lines are
+ * tokenized apart from the JSON, so the numbers in them stay comment text.
+ */
+function tokenizeResults(code: string): string {
+  if (!code.includes('//')) return tokenizeJSON(code);
+  return code
+    .split('\n')
+    .map(line => (/^\s*\/\//.test(line) ? `<span class="se-comment">${escapeHtml(line)}</span>` : tokenizeJSON(line)))
+    .join('\n');
 }
 
 function tokenizeJSON(code: string): string {

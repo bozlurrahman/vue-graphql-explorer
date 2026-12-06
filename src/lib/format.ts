@@ -108,3 +108,34 @@ export function formatDuration(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)} ms`;
   return `${(ms / 1000).toFixed(2)} s`;
 }
+
+/** One payload of a subscription, for the response pane. */
+export interface StreamEvent {
+  /** Arrival time, ms since the epoch. */
+  at: number;
+  /** The payload as shown on its own (formatted JSON or an error). */
+  text: string;
+}
+
+/** Most payloads the response pane keeps for one subscription; older ones are dropped. */
+export const STREAM_EVENT_LIMIT = 100;
+
+/** Local time of day, `HH:MM:SS`. */
+export function formatClock(at: number): string {
+  const d = new Date(at);
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+/**
+ * Subscription payloads for the response pane, newest first. Each payload starts with a `// HH:MM:SS · #n` line,
+ * where `n` counts payloads from the first one (1-based). `total` is the number received, which can be more than
+ * `events.length` when old payloads were dropped.
+ */
+export function formatStreamLog(events: readonly StreamEvent[], total = events.length): string {
+  const blocks: string[] = [];
+  for (let i = events.length - 1; i >= 0; i--) {
+    const number = total - (events.length - 1 - i);
+    blocks.push(`// ${formatClock(events[i].at)} · #${number}\n${events[i].text}`);
+  }
+  return blocks.join('\n\n');
+}

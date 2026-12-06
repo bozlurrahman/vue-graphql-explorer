@@ -13,7 +13,7 @@ import {
   type Fetcher,
   type UnSubscribable,
 } from '../lib/explorer';
-import { byteLength } from '../lib/format';
+import { byteLength, formatStreamLog, STREAM_EVENT_LIMIT, type StreamEvent } from '../lib/format';
 import { isAsyncIterable } from '../lib/iterator';
 import { useEditorStore } from './editor';
 import { useHistoryStore } from './history';
@@ -119,7 +119,19 @@ function executionStoreSetup() {
     setResponse('');
     lastRun.value = null;
 
-    const opName = _operationName ?? operationName.value ?? editor.queryEditor?.operationName ?? undefined;
+    // The selected name can be stale or missing: tab switches and history entries replace the query without the
+    // editor's change event. A name the document does not define falls back to its first operation, as the editor
+    // selects it; otherwise the fetcher cannot tell a subscription from a query and sends it over HTTP.
+    const requestedName = _operationName ?? operationName.value ?? editor.queryEditor?.operationName ?? undefined;
+    const operationNames = (documentAST?.definitions ?? []).flatMap(def =>
+      def.kind === Kind.OPERATION_DEFINITION ? [def.name?.value] : [],
+    );
+    const opName =
+      requestedName && operationNames.includes(requestedName)
+        ? requestedName
+        : operationNames.length
+          ? operationNames[0]
+          : requestedName;
 
     history.addToHistory({
       query,
@@ -138,6 +150,21 @@ function executionStoreSetup() {
         def.kind === Kind.OPERATION_DEFINITION && (!opName || def.name?.value === opName),
     );
     const isSubscription = operation?.operation === 'subscription';
+    // A subscription lists every payload, newest first, instead of showing only the last one.
+    const streamEvents: StreamEvent[] = [];
+    let streamTotal = 0;
+    const showStreamEvent = (text: string) => {
+      streamEvents.push({ at: Date.now(), text });
+      streamTotal++;
+      if (streamEvents.length > STREAM_EVENT_LIMIT) streamEvents.shift();
+      setResponse(formatStreamLog(streamEvents, streamTotal));
+    };
+    // An error ends the run: a subscription keeps the payloads it already received.
+    const showError = (error: unknown) => {
+      const text = formatError(error);
+      if (isSubscription && streamTotal > 0) showStreamEvent(text);
+      else setResponse(text);
+    };
 
     const recordPayload = (text: string) => {
       const previous = lastRun.value;
@@ -170,7 +197,8 @@ function executionStoreSetup() {
         recordPayload(text);
       } else {
         const text = formatResult(result);
-        setResponse(text);
+        if (isSubscription) showStreamEvent(text);
+        else setResponse(text);
         recordPayload(text);
       }
     };
@@ -193,7 +221,7 @@ function executionStoreSetup() {
           },
           error(error: Error) {
             isFetching.value = false;
-            if (error) setResponse(formatError(error));
+            if (error) showError(error);
             subscription.value = null;
             isSubscribed.value = false;
           },
@@ -226,7 +254,7 @@ function executionStoreSetup() {
           }
         } catch (err) {
           // Socket closed, connection rejected or resolver error: show it, unless the user stopped this run.
-          if (runId === queryIdCounter.value) setResponse(formatError(err));
+          if (runId === queryIdCounter.value) showError(err);
         } finally {
           isFetching.value = false;
           subscription.value = null;

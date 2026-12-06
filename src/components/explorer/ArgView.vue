@@ -17,14 +17,12 @@
 
 <script setup lang="ts">
 import {
-  isInputObjectType,
   isLeafType,
   Kind,
   type ArgumentNode,
   type DefinitionNode,
   type FieldNode,
   type GraphQLArgument,
-  type GraphQLInputField,
   type GraphQLObjectType,
   type ObjectFieldNode,
   type ValueNode,
@@ -32,9 +30,14 @@ import {
 } from 'graphql';
 import { computed, ref } from 'vue-demi';
 import { useExplorerContext } from '../../composables/useExplorerContext';
+import { useEditorStore } from '../../stores/editor';
 import {
   coerceArgValue,
-  defaultInputObjectFields,
+  controlValue,
+  defaultArgValue,
+  literalValue,
+  variableDefinitionsFor,
+  inputObjectFieldsValue,
   unwrapInputType,
   type Field,
   type Selections,
@@ -56,7 +59,10 @@ const emit = defineEmits<{
 }>();
 
 const ctx = useExplorerContext();
-const previousArgSelection = ref<ArgumentNode | null>(null);
+const editorStore = useEditorStore();
+// The value before the last uncheck, restored by the next check. Variables are replaced by their default values,
+// because unchecking removes a variable the operation no longer uses.
+const previousValue = ref<ValueNode | null>(null);
 const argSelection = computed(() => props.selection.arguments?.find(a => a.name.value === props.arg.name) ?? null);
 const argValue = computed<ValueNode | null>(() => argSelection.value?.value ?? null);
 
@@ -66,7 +72,10 @@ function getArgSelection(): ArgumentNode | null {
 
 function removeArg() {
   const current = getArgSelection();
-  previousArgSelection.value = current;
+  previousValue.value = literalValue(
+    current?.value,
+    variableDefinitionsFor(props.definition, editorStore.activeParsedQuery),
+  );
   emit(
     'modify-arguments',
     (props.selection.arguments || []).filter(arg => arg !== current),
@@ -74,43 +83,27 @@ function removeArg() {
 }
 
 function addArg() {
-  const { getDefaultScalarArgValue, makeDefaultArg } = ctx;
   const { arg, parentField } = props;
-  const argType = unwrapInputType(arg.type);
-
-  let newArg: ArgumentNode | null = null;
-
-  if (previousArgSelection.value) {
-    newArg = previousArgSelection.value;
-  } else if (isInputObjectType(argType)) {
-    const fields = argType.getFields();
-    newArg = {
-      kind: Kind.ARGUMENT,
-      name: { kind: Kind.NAME, value: arg.name },
-      value: {
-        kind: Kind.OBJECT,
-        fields: defaultInputObjectFields(
-          getDefaultScalarArgValue,
-          parentField,
-          Object.values(fields).filter((f): f is GraphQLInputField => Boolean(f)),
-          makeDefaultArg.value,
-        ),
-      },
-    };
-  } else if (isLeafType(argType)) {
-    newArg = {
-      kind: Kind.ARGUMENT,
-      name: { kind: Kind.NAME, value: arg.name },
-      value: getDefaultScalarArgValue(parentField, arg, argType),
-    };
-  }
-
-  if (!newArg) {
-    console.error('Unable to add arg for argType', argType);
+  // A previous value is restored, except null: that is what a dropped variable left, and it cannot be expanded.
+  const previous = previousValue.value;
+  const value =
+    previous && previous.kind !== Kind.NULL
+      ? previous
+      : defaultArgValue(ctx.getDefaultScalarArgValue, parentField, arg, ctx.makeDefaultArg.value);
+  if (!value) {
+    console.error('Unable to add arg for argType', unwrapInputType(arg.type));
     return;
   }
 
-  emit('modify-arguments', [...(props.selection.arguments || []), newArg]);
+  const newArg: ArgumentNode = { kind: Kind.ARGUMENT, name: { kind: Kind.NAME, value: arg.name }, value };
+  const args = props.selection.arguments || [];
+  // Replaces the argument when it is there with a null value.
+  emit(
+    'modify-arguments',
+    args.some(a => a.name.value === arg.name)
+      ? args.map(a => (a.name.value === arg.name ? newArg : a))
+      : [...args, newArg],
+  );
 }
 
 function setArgValue(event: Event | ValueNode | VariableDefinitionNode | null) {
@@ -130,12 +123,13 @@ function setArgValue(event: Event | ValueNode | VariableDefinitionNode | null) {
     return;
   }
 
+  const text = controlValue(event);
   let value: ValueNode = { kind: Kind.NULL };
 
   if (isNull) {
     value = { kind: Kind.NULL };
-  } else if (event && typeof event === 'object' && 'target' in event && event.target instanceof HTMLInputElement) {
-    value = coerceArgValue(argType, event.target.value);
+  } else if (text !== null) {
+    value = coerceArgValue(argType, text);
   } else if (isVariable) {
     value = (event as VariableDefinitionNode).variable;
   } else if (isLiteral) {
@@ -157,7 +151,9 @@ function setArgFields(fields: ReadonlyArray<ObjectFieldNode>) {
 
   emit(
     'modify-arguments',
-    (props.selection.arguments || []).map(a => (a === current ? { ...a, value: { kind: Kind.OBJECT, fields } } : a)),
+    (props.selection.arguments || []).map(a =>
+      a === current ? { ...a, value: inputObjectFieldsValue(props.arg.type, fields) } : a,
+    ),
   );
 }
 </script>

@@ -168,6 +168,25 @@ describe('toolbar, response line and doc search', () => {
     );
   });
 
+  it('lists subscription payloads newest first and keeps them after an error', async () => {
+    const fetcher = vi.fn(async (params: FetcherParams) => {
+      if (params.operationName === 'IntrospectionQuery') return { data: introspectionFromSchema(schema) };
+      return (async function* () {
+        yield { data: { tags: [{ label: 'first' }] } };
+        yield { data: { tags: [{ label: 'second' }] } };
+        throw new Error('Socket closed with event 1006');
+      })();
+    });
+    const wrapper = await mountWith({ url: '/graphql', fetcher, defaultQuery: 'subscription S { tags { label } }' });
+    await wrapper.find('.execute-btn').trigger('click');
+    await settle();
+    const text = textarea(wrapper, '.graphiql-response textarea').value;
+    expect(text).toMatch(/^\/\/ \d\d:\d\d:\d\d · #3\n/);
+    expect(text.indexOf('1006')).toBeLessThan(text.indexOf('second'));
+    expect(text.indexOf('second')).toBeLessThan(text.indexOf('first'));
+    expect(text).toContain('· #1\n');
+  });
+
   it('marks invalid variables JSON while typing', async () => {
     const wrapper = await mountWith({ url: '/graphql', fetcher: mockFetcher(), defaultQuery: '{ tags { label } }' });
     const variables = textarea(wrapper, '.graphiql-editor-tool textarea');

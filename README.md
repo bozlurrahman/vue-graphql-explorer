@@ -135,7 +135,7 @@ install issue, not specific to this package.
 | Prop | Type | Default | |
 |---|---|---|---|
 | `url` | `string` | required | GraphQL HTTP endpoint, absolute or relative to the page. |
-| `wsUrl` | `string` | `url` with ws:// or wss:// | Websocket endpoint for subscriptions. |
+| `wsUrl` | `string` | `url` with ws:// or wss://, without a trailing slash | Websocket endpoint for subscriptions. Used as given. |
 | `wsProtocol` | `'graphql-ws' \| 'subscriptions-transport-ws'` | `'graphql-ws'` | Subscription protocol. The websocket opens on the first subscription only. |
 | `headers` | object, or function returning one (may be async) | none | Sent with every request (introspection included) and as websocket connection params. Headers typed in the header editor override them. |
 | `fetcher` | `Fetcher` | built-in | Replaces the HTTP / websocket fetcher. Receives the merged headers in `opts.headers`. |

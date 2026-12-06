@@ -286,6 +286,68 @@ How one source serves Vue 2 and Vue 3:
     `test/simple-editor.test.ts` (fails on the old code: hover replaced the row, inner-caret accept left a tail).
     Headless Chrome, both playgrounds: real Ctrl+Space and click on `titel` with the caret at the end, inside and at
     the start.
+  - Explorer dropdowns (enum and Boolean arguments): a change set the argument to `null` in the query, because
+    `ArgView`, `AbstractArgView` and `InputArgView` read the value only from an `HTMLInputElement`. New
+    `controlValue()` in `src/lib/explorer.ts` reads `<input>` and `<select>`. Test: `test/control-value.test.ts`.
+    Headless Chrome, both playgrounds against the intelli-app-operations server (:30011): `ayahs(distinct: id)`,
+    picking `number` then `text` updates the editor (old build: `distinct: null`).
+  - Lists of input objects (`orderBy: [XOrderByInput!]`): the explorer unwrapped the list and wrote one object, which
+    Prisma rejects (`BAD_USER_INPUT`, checked on :30011). New helpers in `src/lib/explorer.ts`: `isInputObjectList`,
+    `inputObjectValue` (list or object read as one object for the view) and `inputObjectFieldsValue` (writes one
+    element per field, in check order). Used in `ArgView`, `InputArgView` (add and child changes) and
+    `AbstractArgView` (view). Test: `test/input-object-list.test.ts`. Headless Chrome, both playgrounds on :30011:
+    open `orderBy`, check `id`, pick `desc`, check `number` gives `[{id: desc}, {number: asc}]`, unchecking `id` leaves
+    `[{number: asc}]`, a typed list shows its values in the dropdowns. Opening `orderBy` with nothing checked writes
+    `orderBy: []` (was `{}`).
+  - Dropped variable left `null`: `devariablize` used `variableDefinition.defaultValue || null`; `addArg` then
+    restored the saved null value, and the toggle treated `null` as set, so the object never expanded. Now
+    `devariablize` uses the variables-editor value (`astFromValue`), else the default value, else new
+    `defaultArgValue()` (shared by both `addArg`s). `addArg` skips a saved null and replaces an argument already
+    present instead of adding a second one. `AbstractArgView` has `isSet` (null counts as unset). Headless Chrome,
+    both playgrounds on :30011: `$where1` with `{"where1": {"id": {"equals": 5}}}` gives `where: {id: {equals: "5"}}`,
+    without a value `where: {}` with its fields listed, typed `where: null` shows closed and a click gives `{}`.
+  - Variablize keeps the value: `variablize` ran the visitor that builds the default value but set
+    `defaultValue: undefined`. Now the visitor's result is the default value (nested variables replaced by their
+    defaults); none when a nested variable has no default or the value is null. The type loses `!` only when a
+    default is set. Headless Chrome, both playgrounds on :30011: `$` on `where`, `take`, `orderBy` gives
+    `$where: AyahWhereInput = {number: {equals: 10}}`, `$take: Int = 2`,
+    `$orderBy: [AyahOrderByWithRelationInput!] = [{id: desc}]`; `$` again restores the literals. The server runs the
+    generated query.
+  - Uncheck drops the unused variable: new `dropUnusedVariables(before, after)` in `src/lib/explorer.ts`, applied in
+    `Operation.vue` `handleOperationEdit` (every explorer edit of an operation passes there). It removes only the
+    definitions the edit stopped using. The arg views save the unchecked value through new `literalValue()`
+    (variables replaced by their defaults), so a later check does not restore a `$take` that no longer exists. Test:
+    `test/variables.test.ts`. Headless Chrome, both playgrounds on :30011: `($take: Int = 2) ayahs(take: $take)`,
+    uncheck gives `ayahs(skip: 10)` with no variables, check gives `take: 2`; the same for `$n` nested in `where`.
+  - `$` on nested input fields: `variablize` and `devariablize` built the new document themselves from
+    `props.selection.arguments`, which holds only top-level arguments (console: "Missing arg selection when setting
+    arg value"). Now both only emit the new value through the arg views, like any edit. `variablize` puts its
+    definition in the new context list `ctx.newVariableDefinitions`; `Operation.vue` adds it with new
+    `addNewVariables()` and `dropUnusedVariables()` removes the old one. Removed about 250 lines (`setArgValue`,
+    `getSelection` and the visit/print code in AbstractArgView). Free names: `$text`, `$text1`... Test: more cases in
+    `test/variables.test.ts`. Headless Chrome, both playgrounds on :30011: `where.text` to
+    `$text: StringFilter = {in: "sss"}` and back; with `$text` taken, `$text1`; `$` on `where` then folds `$number`
+    and `$text1` into `$where`'s default value and drops them; the top-level and uncheck runs above give the same
+    results as before. The server runs the generated query.
+  - Review of the removed AbstractArgView code (user asked): the old `setArgValue` also removed `__typename` and
+    added a placeholder on an empty operation; `RootView.modifySelections` does the same on every edit, so nothing
+    lost. One real loss: in a fragment the old `variablize` added the definition to the first named operation, the
+    new code to none. Fixed by replacing `dropUnusedVariables` and `addNewVariables` with the document-level
+    `syncVariableDefinitions(before, after, newDefinitions)`. It counts variables through fragment spreads at any
+    depth, so a definition used only by a fragment is kept, added to the operations that spread the fragment, and
+    dropped when the fragment stops using it. `literalValue` now takes a definition list; new
+    `variableDefinitionsFor()` gives a fragment the definitions of all operations. Old behavior also kept: free
+    variable names, sub-variable cleanup (now general), `devariablize` when the definition is missing (now falls
+    back instead of doing nothing). Headless Chrome, both playgrounds: `$` on `take` and `where.text` inside
+    `fragment F`, then back, puts the definitions on `getAudioAyahs` and removes them; the earlier runs unchanged.
+  - List repeater for lists of scalars and enums (`in: [Int!]`): `AbstractArgView` sent such a list to `ScalarInput`
+    (`values.toString()` gave `[object Object]`, a change wrote one value). New `type: 'list'` input: one
+    `ScalarInput` (or enum/Boolean select, or the `$name` of a variable element) per value, `×` and `+` buttons, all
+    writing a `ListValue` through `set-arg-value`. `defaultArgValue` gives a list of leaves a one-element list. Scoped
+    flat CSS (`.list-input`, wraps). Headless Chrome, both playgrounds on :30011 with
+    `where: {numberinsurah: {in: [5,10]}}`: shows 5 and 10, edit to 7, add, remove, uncheck and check again;
+    `distinct: [id, number]` shows two dropdowns, change and add. Screenshots on the demo server
+    (`addBook.input.tags`) after :30011 stopped answering.
 
 ## Exit check 1 (2026-11-25)
 

@@ -17,13 +17,11 @@
 
 <script setup lang="ts">
 import {
-  isInputObjectType,
   isLeafType,
   Kind,
   type DefinitionNode,
   type FieldNode,
   type GraphQLArgument,
-  type GraphQLInputField,
   type GraphQLObjectType,
   type ObjectFieldNode,
   type ObjectValueNode,
@@ -32,9 +30,14 @@ import {
 } from 'graphql';
 import { computed } from 'vue-demi';
 import { useExplorerContext } from '../../composables/useExplorerContext';
+import { useEditorStore } from '../../stores/editor';
 import {
   coerceArgValue,
-  defaultInputObjectFields,
+  controlValue,
+  defaultArgValue,
+  literalValue,
+  variableDefinitionsFor,
+  inputObjectFieldsValue,
   unwrapInputType,
   type Field,
   type Selections,
@@ -57,7 +60,9 @@ const emit = defineEmits<{
 }>();
 
 const ctx = useExplorerContext();
-let previousArgSelection: ObjectFieldNode | null = null;
+const editorStore = useEditorStore();
+// The value before the last uncheck, restored by the next check; variables replaced by their default values.
+let previousValue: ValueNode | null = null;
 
 const argSelection = computed(
   () => props.objectValue.fields.find(f => f.name.value === props.arg.name) as ObjectFieldNode | undefined,
@@ -66,50 +71,32 @@ const argSelection = computed(
 const argValue = computed(() => argSelection.value?.value || null);
 
 function addArg() {
-  const { getDefaultScalarArgValue, makeDefaultArg } = ctx;
   const { arg, parentField, objectValue } = props;
-  const argType = unwrapInputType(arg.type);
-
-  let argSel: ObjectFieldNode | null = null;
-
-  if (previousArgSelection) {
-    argSel = previousArgSelection;
-  } else if (isInputObjectType(argType)) {
-    const fields = argType.getFields();
-    argSel = {
-      kind: Kind.OBJECT_FIELD,
-      name: { kind: Kind.NAME, value: arg.name },
-      value: {
-        kind: Kind.OBJECT,
-        fields: defaultInputObjectFields(
-          getDefaultScalarArgValue,
-          parentField,
-          Object.keys(fields)
-            .map(k => fields[k])
-            .filter((f): f is GraphQLInputField => f !== undefined),
-          makeDefaultArg.value,
-        ),
-      },
-    };
-  } else if (isLeafType(argType)) {
-    argSel = {
-      kind: Kind.OBJECT_FIELD,
-      name: { kind: Kind.NAME, value: arg.name },
-      value: getDefaultScalarArgValue(parentField, arg, argType),
-    };
-  }
-
-  if (!argSel) {
-    console.error('Unable to add arg for argType', argType);
+  // A previous value is restored, except null: that is what a dropped variable left, and it cannot be expanded.
+  const previous = previousValue;
+  const value =
+    previous && previous.kind !== Kind.NULL
+      ? previous
+      : defaultArgValue(ctx.getDefaultScalarArgValue, parentField, arg, ctx.makeDefaultArg.value);
+  if (!value) {
+    console.error('Unable to add arg for argType', unwrapInputType(arg.type));
     return;
   }
 
-  emit('modify-fields', [...(objectValue.fields || []), argSel]);
+  const argSel: ObjectFieldNode = { kind: Kind.OBJECT_FIELD, name: { kind: Kind.NAME, value: arg.name }, value };
+  const fields = objectValue.fields || [];
+  // Replaces the field when it is there with a null value.
+  emit(
+    'modify-fields',
+    fields.some(f => f.name.value === arg.name)
+      ? fields.map(f => (f.name.value === arg.name ? argSel : f))
+      : [...fields, argSel],
+  );
 }
 
 function removeArg() {
   const argSel = getArgSelection();
-  previousArgSelection = argSel ?? null;
+  previousValue = literalValue(argSel?.value, variableDefinitionsFor(props.definition, editorStore.activeParsedQuery));
   emit(
     'modify-fields',
     props.objectValue.fields.filter(f => f !== argSel),
@@ -135,6 +122,7 @@ function setArgValue(event: Event | ValueNode | VariableDefinitionNode | null) {
     return;
   }
 
+  const text = controlValue(event);
   let value: ValueNode = { kind: Kind.NULL };
 
   if (settingToNull) {
@@ -143,8 +131,8 @@ function setArgValue(event: Event | ValueNode | VariableDefinitionNode | null) {
     value = (event as VariableDefinitionNode).variable;
   } else if (settingToLiteralValue) {
     value = event as ValueNode;
-  } else if (event instanceof Event && event.target instanceof HTMLInputElement) {
-    value = coerceArgValue(argType, event.target.value);
+  } else if (text !== null) {
+    value = coerceArgValue(argType, text);
   }
 
   emit(
@@ -157,7 +145,7 @@ function modifyChildFields(fields: ReadonlyArray<ObjectFieldNode>) {
   emit(
     'modify-fields',
     props.objectValue.fields.map(f =>
-      f.name.value === props.arg.name ? { ...f, value: { kind: Kind.OBJECT, fields } } : f,
+      f.name.value === props.arg.name ? { ...f, value: inputObjectFieldsValue(props.arg.type, fields) } : f,
     ),
   );
 }

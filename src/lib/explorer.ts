@@ -23,7 +23,9 @@ import type {
   GraphQLType,
   IntrospectionQuery,
   IntValueNode,
+  ListValueNode,
   ObjectFieldNode,
+  ObjectValueNode,
   OperationDefinitionNode,
   SelectionNode,
   SelectionSetNode,
@@ -33,8 +35,10 @@ import type {
 } from 'graphql';
 import {
   getNamedType,
+  getNullableType,
   isInputObjectType,
   isLeafType,
+  isListType,
   isNonNullType,
   isRequiredInputField,
   isScalarType,
@@ -383,6 +387,135 @@ export type ExecutionResultPayload =
       hasNext: boolean;
     };
 
+/**
+ * True for a list of input objects, such as `orderBy: [UserOrderByInput!]`. The explorer shows such a value as one
+ * object with checkboxes for its fields, but writes it as a list with one field per element:
+ * `[{ id: desc }, { name: asc }]`, in the order the fields were checked. Servers like Prisma accept only one field
+ * per `orderBy` element, and for `AND` lists the two forms mean the same.
+ */
+export function isInputObjectList(type: GraphQLInputType): boolean {
+  const nullable = getNullableType(type);
+  return isListType(nullable) && isInputObjectType(getNullableType(nullable.ofType));
+}
+
+/** The fields of an input-object value, whether written as one object or as a list of objects. */
+export function inputObjectValue(value: ValueNode | null): ObjectValueNode | null {
+  if (value?.kind === Kind.OBJECT) return value;
+  if (value?.kind !== Kind.LIST || !value.values.every(v => v.kind === Kind.OBJECT)) return null;
+  return { kind: Kind.OBJECT, fields: value.values.flatMap(v => (v as ObjectValueNode).fields) };
+}
+
+/** The value to write for input-object fields: one object, or for a list type one element per field. */
+export function inputObjectFieldsValue(
+  type: GraphQLInputType,
+  fields: ReadonlyArray<ObjectFieldNode>,
+): ObjectValueNode | ListValueNode {
+  if (!isInputObjectList(type)) return { kind: Kind.OBJECT, fields };
+  return { kind: Kind.LIST, values: fields.map(field => ({ kind: Kind.OBJECT, fields: [field] })) };
+}
+
+/**
+ * The variable definitions an argument in `definition` can use: the operation's own, or for a fragment those of every
+ * operation in the document (a fragment has none of its own and takes them from the operations that spread it).
+ */
+export function variableDefinitionsFor(
+  definition: DefinitionNode,
+  document: DocumentNode,
+): ReadonlyArray<VariableDefinitionNode> {
+  if (definition.kind === Kind.OPERATION_DEFINITION) return definition.variableDefinitions ?? [];
+  return document.definitions.flatMap(d => (d.kind === Kind.OPERATION_DEFINITION ? (d.variableDefinitions ?? []) : []));
+}
+
+/**
+ * The value with every variable replaced by its default value from the operation, to restore a literal after the
+ * variable is gone. Null when a variable has no default value.
+ */
+export function literalValue(
+  value: ValueNode | null | undefined,
+  variableDefinitions: ReadonlyArray<VariableDefinitionNode>,
+): ValueNode | null {
+  if (!value) return null;
+  let missing = false;
+  const result: ValueNode = visit(value, {
+    Variable(node) {
+      const defaultValue = variableDefinitions?.find(v => v.variable.name.value === node.name.value)?.defaultValue;
+      if (!defaultValue) missing = true;
+      return defaultValue;
+    },
+  });
+  return missing ? null : result;
+}
+
+/**
+ * The variables an operation uses, in its own selections and in the fragments it spreads (at any depth).
+ */
+function usedVariables(
+  operation: OperationDefinitionNode,
+  fragments: Map<string, FragmentDefinitionNode>,
+): Set<string> {
+  const names = new Set<string>();
+  const seen = new Set<string>();
+  const collect = (node: SelectionSetNode) =>
+    visit(node, {
+      Variable: variable => void names.add(variable.name.value),
+      FragmentSpread: spread => {
+        const fragment = fragments.get(spread.name.value);
+        if (!fragment || seen.has(fragment.name.value)) return;
+        seen.add(fragment.name.value);
+        collect(fragment.selectionSet);
+      },
+    });
+  collect(operation.selectionSet);
+  for (const directive of operation.directives ?? []) visit(directive, { Variable: v => void names.add(v.name.value) });
+  return names;
+}
+
+/**
+ * Keeps each operation's variable definitions in step with an explorer edit, also when the edit was in a fragment:
+ * - a definition the operation used before the edit and no longer uses goes (unchecking `take: $take` drops `$take`);
+ *   definitions it did not use before stay, the user may be about to use them;
+ * - a variable from `newDefinitions` (the `$` button) that the operation now uses and does not define is added.
+ */
+export function syncVariableDefinitions(
+  before: DocumentNode,
+  after: DocumentNode,
+  newDefinitions: ReadonlyArray<VariableDefinitionNode> = [],
+): DocumentNode {
+  const fragmentsOf = (doc: DocumentNode) =>
+    new Map(
+      doc.definitions
+        .filter((d): d is FragmentDefinitionNode => d.kind === Kind.FRAGMENT_DEFINITION)
+        .map(d => [d.name.value, d]),
+    );
+  const fragmentsBefore = fragmentsOf(before);
+  const fragmentsAfter = fragmentsOf(after);
+  let changed = false;
+  const definitions = after.definitions.map((definition, index) => {
+    if (definition.kind !== Kind.OPERATION_DEFINITION) return definition;
+    const old = before.definitions[index];
+    const usedBefore =
+      old?.kind === Kind.OPERATION_DEFINITION ? usedVariables(old, fragmentsBefore) : new Set<string>();
+    const usedAfter = usedVariables(definition, fragmentsAfter);
+    const kept = (definition.variableDefinitions ?? []).filter(
+      v => usedAfter.has(v.variable.name.value) || !usedBefore.has(v.variable.name.value),
+    );
+    const defined = new Set(kept.map(v => v.variable.name.value));
+    const added = newDefinitions.filter(
+      v => usedAfter.has(v.variable.name.value) && !defined.has(v.variable.name.value),
+    );
+    if (kept.length === (definition.variableDefinitions ?? []).length && !added.length) return definition;
+    changed = true;
+    return { ...definition, variableDefinitions: [...kept, ...added] };
+  });
+  return changed ? { ...after, definitions } : after;
+}
+
+/** The value of the `<input>` or `<select>` behind a change event; null for anything else. */
+export function controlValue(event: unknown): string | null {
+  const target = event instanceof Event ? event.target : null;
+  return target instanceof HTMLInputElement || target instanceof HTMLSelectElement ? target.value : null;
+}
+
 export function coerceArgValue(
   argType: GraphQLScalarType | GraphQLEnumType,
   value: string | VariableDefinitionNode,
@@ -467,9 +600,9 @@ export function defaultInputObjectFields(
         nodes.push({
           kind: Kind.OBJECT_FIELD,
           name: { kind: Kind.NAME, value: field.name },
-          value: {
-            kind: Kind.OBJECT,
-            fields: defaultInputObjectFields(
+          value: inputObjectFieldsValue(
+            field.type,
+            defaultInputObjectFields(
               getDefaultScalarArgValue,
               parentField,
               Object.keys(fields)
@@ -477,7 +610,7 @@ export function defaultInputObjectFields(
                 .filter((field): field is GraphQLInputField => field !== undefined),
               makeDefaultArg,
             ),
-          },
+          ),
         });
       } else if (isLeafType(fieldType)) {
         nodes.push({
@@ -489,6 +622,32 @@ export function defaultInputObjectFields(
     }
   }
   return nodes;
+}
+
+/**
+ * The value the explorer writes when an argument or input field is checked: the input object with its required (and
+ * `makeDefaultArg`) fields, or the default scalar or enum value. Null for types the explorer cannot build.
+ */
+export function defaultArgValue(
+  getDefaultScalarArgValue: GetDefaultScalarArgValue,
+  parentField: Field,
+  arg: GraphQLArgument | GraphQLInputField,
+  makeDefaultArg?: MakeDefaultArg,
+): ValueNode | null {
+  const type = unwrapInputType(arg.type);
+  if (isInputObjectType(type)) {
+    const fields = Object.values(type.getFields()).filter((f): f is GraphQLInputField => Boolean(f));
+    return inputObjectFieldsValue(
+      arg.type,
+      defaultInputObjectFields(getDefaultScalarArgValue, parentField, fields, makeDefaultArg),
+    );
+  }
+  if (isLeafType(type)) {
+    const value = getDefaultScalarArgValue(parentField, arg, type);
+    // A list of scalars or enums starts with one value, shown in the explorer's list repeater.
+    return isListType(getNullableType(arg.type)) ? { kind: Kind.LIST, values: [value] } : value;
+  }
+  return null;
 }
 
 export type SimpleEditorInstanceWithOperationFacts = SimpleEditorInstance & {
@@ -1318,15 +1477,16 @@ const errorHasCode = (err: unknown): err is { code: string } => {
  * @returns {boolean}
  */
 export const isSubscriptionWithName = (document: DocumentNode, name?: string): boolean => {
-  let isSubscription = false;
-  visit(document, {
-    OperationDefinition(node) {
-      if (name === node.name?.value && node.operation === 'subscription') {
-        isSubscription = true;
-      }
-    },
-  });
-  return isSubscription;
+  const operations = document.definitions.filter(
+    (def): def is OperationDefinitionNode => def.kind === Kind.OPERATION_DEFINITION,
+  );
+  // Without a name the document runs its only operation (GraphQL spec), named or not.
+  const operation = name
+    ? operations.find(op => op.name?.value === name)
+    : operations.length === 1
+      ? operations[0]
+      : undefined;
+  return operation?.operation === 'subscription';
 };
 
 /**

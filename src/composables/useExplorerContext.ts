@@ -1,5 +1,5 @@
 // composables/useExplorerContext.ts
-import type { GraphQLObjectType } from 'graphql';
+import type { GraphQLObjectType, VariableDefinitionNode } from 'graphql';
 import type { ComputedRef, InjectionKey, Ref } from 'vue-demi';
 import type { AvailableFragments, GetDefaultScalarArgValue, MakeDefaultArg, StyleConfig } from '../lib/explorer';
 import { inject } from 'vue-demi';
@@ -17,6 +17,11 @@ export interface ExplorerContext {
   getDefaultScalarArgValue: GetDefaultScalarArgValue;
   makeDefaultArg: Ref<MakeDefaultArg | undefined>;
   onRunOperation: (name?: string) => void;
+  /**
+   * Definitions for the variables the next edit puts in (the `$` button of an argument). Operation.vue adds the ones
+   * the edited operation uses and empties the list.
+   */
+  newVariableDefinitions: VariableDefinitionNode[];
 }
 
 export const ExplorerContextKey: InjectionKey<ExplorerContext> = Symbol('ExplorerContext');

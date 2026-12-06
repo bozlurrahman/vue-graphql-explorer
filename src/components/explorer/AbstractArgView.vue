@@ -2,31 +2,38 @@
 
 <script setup lang="ts">
 import {
+  astFromValue,
+  getNullableType,
   isEnumType,
   isInputObjectType,
   isLeafType,
+  isListType,
   isRequiredArgument,
   isScalarType,
   Kind,
   parseType,
-  print,
-  visit,
-  type ArgumentNode,
+  type ConstValueNode,
   type DefinitionNode,
-  type DocumentNode,
-  type ExecutableDefinitionNode,
   type FieldNode,
   type GraphQLArgument,
   type GraphQLObjectType,
   type ObjectFieldNode,
-  type OperationDefinitionNode,
-  type SelectionNode,
   type ValueNode,
   type VariableDefinitionNode,
 } from 'graphql';
 import { computed, ref } from 'vue-demi';
 import { useExplorerContext } from '../../composables/useExplorerContext';
-import { coerceArgValue, DEFAULT_QUERY, unwrapInputType, type Field, type Selections } from '../../lib/explorer';
+import {
+  coerceArgValue,
+  controlValue,
+  defaultArgValue,
+  literalValue,
+  variableDefinitionsFor,
+  inputObjectValue,
+  unwrapInputType,
+  type Field,
+  type Selections,
+} from '../../lib/explorer';
 import Checkbox from './Checkbox.vue';
 import InputArgView from './InputArgView.vue';
 import ScalarInput from './ScalarInput.vue';
@@ -54,13 +61,35 @@ const ctx = useExplorerContext();
 const editorStore = useEditorStore();
 const displayArgActions = ref(false);
 const argType = computed(() => unwrapInputType(props.arg.type));
+const isLeafList = computed(() => {
+  const type = getNullableType(props.arg.type);
+  return isListType(type) && isLeafType(getNullableType(type.ofType));
+});
+// A null value counts as unset: the box is unchecked (the arrow closed), and a click writes a default value.
+const isSet = computed(() => !!props.argValue && props.argValue.kind !== Kind.NULL);
 
 const inputComponent = computed(() => {
   const { argValue } = props;
-  if (!argValue) return null;
+  if (!argValue || !isSet.value) return null;
 
   if (argValue.kind === 'Variable') {
     return { type: 'variable' as const, value: `$${argValue.name.value}` };
+  }
+
+  // A list of scalars or enums (`in: [Int!]`, `distinct: [AyahScalarFieldEnum!]`): one input per value, with add and
+  // remove buttons. A single value is a one-element list (GraphQL input coercion).
+  if (isLeafList.value) {
+    const values = argValue.kind === Kind.LIST ? argValue.values : [argValue];
+    return {
+      type: 'list' as const,
+      enumValues: isEnumType(argType.value) ? argType.value.getValues().map(v => v.name) : null,
+      boolean: argType.value.name === 'Boolean',
+      items: values.map(node => ({
+        node,
+        variable: node.kind === Kind.VARIABLE ? `$${node.name.value}` : null,
+        text: 'value' in node ? String(node.value) : '',
+      })),
+    };
   }
 
   if (isScalarType(argType.value)) {
@@ -77,12 +106,40 @@ const inputComponent = computed(() => {
     return { type: 'enum' as const, values: argType.value.getValues(), current: argValue.value };
   }
 
-  if (isInputObjectType(argType.value) && argValue.kind === 'ObjectValue') {
-    return { type: 'object' as const, fields: argType.value.getFields() };
+  const objectValue = isInputObjectType(argType.value) ? inputObjectValue(argValue) : null;
+  if (objectValue) {
+    return { type: 'object' as const, fields: argType.value.getFields(), value: objectValue };
   }
 
   return null;
 });
+
+// ── List repeater ───────────────────────────────────────────────────────────────
+function listValues(): ValueNode[] {
+  const value = props.argValue;
+  if (!value || value.kind === Kind.NULL) return [];
+  return value.kind === Kind.LIST ? [...value.values] : [value];
+}
+
+function emitList(values: ValueNode[]) {
+  emit('set-arg-value', { kind: Kind.LIST, values });
+}
+
+function setListItem(index: number, event: Event) {
+  const text = controlValue(event);
+  if (text === null) return;
+  const values = listValues();
+  values[index] = coerceArgValue(argType.value, text);
+  emitList(values);
+}
+
+function addListItem() {
+  emitList([...listValues(), ctx.getDefaultScalarArgValue(props.parentField, props.arg, argType.value)]);
+}
+
+function removeListItem(index: number) {
+  emitList(listValues().filter((_, i) => i !== index));
+}
 
 function handleArgAction() {
   if (props.argValue?.kind === 'Variable') {
@@ -91,289 +148,68 @@ function handleArgAction() {
     variablize();
   }
 }
-function getArgSelection(): ArgumentNode | null {
-  return props.selection.arguments?.find(arg => arg.name.value === props.arg.name) ?? null;
+// Both directions work at any depth (`take` and `where.text` alike): the value goes up through the arg views
+// like any other edit, and Operation.vue adds the new variable definition (ctx.newVariableDefinitions) and drops
+// the definitions that are no longer used.
+
+// In a fragment: the definitions of every operation, since one of them spreads the fragment.
+function variableDefinitions(): ReadonlyArray<VariableDefinitionNode> {
+  return variableDefinitionsFor(props.definition, editorStore.activeParsedQuery);
 }
-function getSelection(): FieldNode | null {
-  const sel = props.selections.find(s => s.kind === 'Field' && props.parentField?.name === s.name.value);
-  return sel?.kind === 'Field' ? sel : null;
-}
 
-function setArgValue(event: Event | ValueNode | VariableDefinitionNode | null): DocumentNode | null {
-  const argSelection = getArgSelection();
-  if (!argSelection) {
-    console.error('Missing arg selection when setting arg value');
-    return null;
-  }
-
-  const argType = unwrapInputType(props.arg.type);
-  const isVariable = event && typeof event === 'object' && 'kind' in event && event.kind === 'VariableDefinition';
-  const isLiteral = event && typeof event === 'object' && 'kind' in event && typeof event.kind === 'string';
-  const isNull = event == null;
-
-  if (!(isLeafType(argType) || isVariable || isLiteral || isNull)) {
-    console.warn('Unable to handle non leaf types in ArgView._setArgValue');
-    return null;
-  }
-  let value: ValueNode = { kind: Kind.NULL };
-
-  if (isNull) {
-    value = { kind: Kind.NULL };
-  } else if (event && typeof event === 'object' && 'target' in event && event.target instanceof HTMLInputElement) {
-    value = coerceArgValue(argType, event.target.value);
-  } else if (isVariable) {
-    value = (event as VariableDefinitionNode).variable;
-  } else if (isLiteral) {
-    value = event as ValueNode;
-  }
-  const argumentNodes = (props.selection.arguments || []).map(a => (a === argSelection ? { ...a, value } : a));
-
-  const selection = getSelection();
-  if (!selection) {
-    console.error('Missing selection when setting arguments', argumentNodes);
-    return null;
-  }
-  const updatedSelections = props.selections.map(s => {
-    if (s === selection)
-      return {
-        alias: selection?.alias,
-        arguments: argumentNodes,
-        directives: selection.directives,
-        kind: Kind.FIELD,
-        name: selection?.name,
-        selectionSet: selection?.selectionSet,
-      } as SelectionNode;
-    else return s;
-  }) as Selections;
-
-  const operationDef: DefinitionNode = props.definition;
-
-  let newDefinition: DefinitionNode | null = null;
-
-  if (operationDef.kind === Kind.FRAGMENT_DEFINITION) {
-    newDefinition = {
-      ...operationDef,
-      selectionSet: {
-        ...operationDef.selectionSet,
-        selections: updatedSelections,
-      },
-    };
-  } else if (operationDef.kind === 'OperationDefinition') {
-    let cleanedSelections = updatedSelections.filter(
-      selection => !(selection.kind === 'Field' && selection.name.value === '__typename'),
-    );
-
-    if (cleanedSelections.length === 0) {
-      cleanedSelections = [
-        {
-          kind: Kind.FIELD,
-          name: { kind: Kind.NAME, value: DEFAULT_QUERY },
-        },
-      ];
-    }
-
-    newDefinition = {
-      ...operationDef,
-      selectionSet: {
-        ...operationDef.selectionSet,
-        selections: cleanedSelections,
-      },
-    };
-  }
-
-  if (newDefinition) {
-    const newDefinitions = editorStore.activeParsedQuery.definitions.map(def =>
-      def === props.definition ? newDefinition : def,
-    );
-    const newDoc = { ...editorStore.activeParsedQuery, definitions: newDefinitions };
-    return newDoc;
-  }
-  return editorStore.activeParsedQuery;
+/** `$text`, or `$text1`, `$text2`... when the name is taken. */
+function freeVariableName(base: string): string {
+  const taken = new Set(variableDefinitions().map(v => v.variable.name.value));
+  let name = base;
+  for (let n = 1; taken.has(name); n++) name = `${base}${n}`;
+  return name;
 }
 
 function variablize() {
-  const { arg, argValue, definition } = props;
-  const baseVariableName = arg.name;
-  const existingDefs = (definition as ExecutableDefinitionNode)?.variableDefinitions || [];
-  const conflictingCount = existingDefs.filter((v: any) => v.variable.name.value.startsWith(baseVariableName)).length;
-  const variableName = conflictingCount > 0 ? `${baseVariableName}${conflictingCount}` : baseVariableName;
-  const argTypeAst = parseType(arg.type.toString());
-
-  const base: VariableDefinitionNode = {
+  const { arg, argValue } = props;
+  const name = freeVariableName(arg.name);
+  const type = parseType(arg.type.toString());
+  // The current value becomes the default value, with nested variables replaced by their own defaults. None when a
+  // nested variable has no default (a default must be a constant) or for null.
+  const defaultValue = argValue && argValue.kind !== Kind.NULL ? literalValue(argValue, variableDefinitions()) : null;
+  const variable: VariableDefinitionNode = {
     kind: Kind.VARIABLE_DEFINITION,
-    variable: { kind: Kind.VARIABLE, name: { kind: Kind.NAME, value: variableName } },
-    type: argTypeAst,
+    variable: { kind: Kind.VARIABLE, name: { kind: Kind.NAME, value: name } },
+    // A variable with a default value must have a nullable type (`$where: AyahWhereInput = {...}`).
+    type: defaultValue && type.kind === Kind.NON_NULL_TYPE ? type.type : type,
+    defaultValue: (defaultValue as ConstValueNode | null) ?? undefined,
     directives: [],
   };
+  ctx.newVariableDefinitions.push(variable);
+  emit('set-arg-value', variable);
+}
 
-  const variableDefinitionByName = (name: string) =>
-    ((definition as ExecutableDefinitionNode)?.variableDefinitions || []).find(
-      (varDef: any) => varDef.variable.name.value === name,
-    );
-
-  let variable: VariableDefinitionNode;
-  const subVariableUsageCountByName: { [key: string]: number } = {};
-
-  if (typeof argValue !== 'undefined' && argValue !== null) {
-    /** In the process of devariabilizing descendent selections,
-     * we may have caused their variable definitions to become unused.
-     * Keep track and remove any variable definitions with 1 or fewer usages.
-     * */
-    // Runs for the usage counts only; its result (the cleaned default value) is unused on purpose,
-    // see the disabled "original line" below.
-    visit(argValue, {
-      Variable(node) {
-        const varName = node.name.value;
-        const varDef = variableDefinitionByName(varName);
-
-        subVariableUsageCountByName[varName] = subVariableUsageCountByName[varName]
-          ? subVariableUsageCountByName[varName] + 1
-          : 1;
-
-        if (!varDef) {
-          return;
-        }
-
-        return varDef.defaultValue;
-      },
-    });
-
-    const isNonNullable = base.type.kind === 'NonNullType';
-
-    // We're going to give the variable definition a default value, so we must make its type nullable
-    const unwrappedBase = isNonNullable ? { ...base, type: base.type.type } : base;
-
-    variable = { ...unwrappedBase, defaultValue: undefined };
-  } else {
-    variable = base;
+/** The variable's value in the variables editor as a literal of the argument's type, or null. */
+function variableValue(name: string): ValueNode | null {
+  const text = editorStore.variableEditor?.getValue() ?? editorStore.activeTab?.variables ?? '';
+  try {
+    const value = JSON.parse(text || '{}')?.[name];
+    return value == null ? null : (astFromValue(value, props.arg.type) ?? null);
+  } catch {
+    return null;
   }
-
-  const newlyUnusedVariables = Object.entries(subVariableUsageCountByName)
-    // $FlowFixMe: Can't get Object.entries to realize usageCount *must* be a number
-    .filter(([_, usageCount]: [string, number]) => usageCount < 2)
-    .map(([varName, _]) => varName);
-
-  if (variable) {
-    const newDoc: DocumentNode | null = setArgValue(variable);
-
-    if (newDoc) {
-      const targetOperation = newDoc.definitions.find(definition => {
-        if (
-          'operation' in definition &&
-          !!definition.operation &&
-          !!definition.name &&
-          !!definition.name.value &&
-          !!(definition as any).name &&
-          !!(definition as any).name.value
-        ) {
-          return definition.name.value === (definition as any).name.value;
-        } else {
-          return false;
-        }
-      });
-
-      const newVariableDefinitions: Array<VariableDefinitionNode> = [
-        ...(targetOperation && 'variableDefinitions' in targetOperation
-          ? targetOperation.variableDefinitions || []
-          : []),
-        variable,
-      ].filter(varDef => newlyUnusedVariables.indexOf(varDef.variable.name.value) === -1);
-
-      const newOperation = {
-        ...targetOperation,
-        variableDefinitions: newVariableDefinitions,
-      };
-
-      const newDefinitions: ReadonlyArray<DefinitionNode> = newDoc.definitions.map(existingOperation => {
-        if (targetOperation === existingOperation) {
-          return newOperation;
-        } else {
-          return existingOperation as any;
-        }
-      });
-
-      const finalDoc: DocumentNode = {
-        ...newDoc,
-        definitions: newDefinitions,
-      };
-
-      // this.props.onCommit(finalDoc);
-      editorStore.updateActiveTabValues({ query: print(finalDoc) });
-    }
-  }
-
-  emit('set-arg-value', base);
 }
 
 function devariablize() {
-  const { argValue, definition } = props;
-  if (!argValue || argValue.kind !== 'Variable') return;
-
-  const variableName = argValue.name.value;
-  const variableDefinition = ((definition as any).variableDefinitions || []).find(
-    (v: any) => v.variable.name.value === variableName,
-  );
-  if (!variableDefinition) return;
-
-  const defaultValue = variableDefinition.defaultValue || null;
-  const newDoc: DocumentNode | null = setArgValue(defaultValue);
-
-  if (newDoc) {
-    const targetOperation: OperationDefinitionNode | null =
-      newDoc.definitions.find(
-        (definition): definition is OperationDefinitionNode =>
-          definition.kind === 'OperationDefinition' &&
-          definition.name?.value === (props.definition as any)?.name?.value,
-      ) || null;
-
-    if (!targetOperation) {
-      return;
-    }
-
-    let variableUseCount = 0;
-
-    visit(targetOperation, {
-      Variable(node) {
-        if (node.name.value === variableName) {
-          variableUseCount = variableUseCount + 1;
-        }
-      },
-    });
-
-    let newVariableDefinitions = targetOperation.variableDefinitions || [];
-
-    // A variable is in use if it shows up at least twice (once in the definition, once in the selection)
-    if (variableUseCount < 2) {
-      newVariableDefinitions = newVariableDefinitions.filter(varDef => varDef.variable.name.value !== variableName);
-    }
-
-    const newOperation = {
-      ...targetOperation,
-      variableDefinitions: newVariableDefinitions,
-    };
-
-    const existingDefs = newDoc.definitions;
-
-    const newDefinitions = existingDefs.map(existingOperation => {
-      if (targetOperation === existingOperation) {
-        return newOperation;
-      } else {
-        return existingOperation;
-      }
-    });
-
-    const finalDoc: DocumentNode = {
-      ...newDoc,
-      definitions: newDefinitions,
-    };
-
-    // this.props.onCommit(finalDoc);
-    editorStore.updateActiveTabValues({ query: print(finalDoc) });
-  }
+  const { argValue } = props;
+  if (argValue?.kind !== Kind.VARIABLE) return;
+  const name = argValue.name.value;
+  // The argument keeps a real value: the variable's value from the variables editor, else its default value, else
+  // what checking the argument would write. Null instead left an input object that could not be expanded again.
+  const value =
+    variableValue(name) ??
+    variableDefinitions().find(v => v.variable.name.value === name)?.defaultValue ??
+    defaultArgValue(ctx.getDefaultScalarArgValue, props.parentField, props.arg, ctx.makeDefaultArg.value);
+  emit('set-arg-value', value);
 }
 
 function toggleArg() {
-  const shouldAdd = !props.argValue;
+  const shouldAdd = !isSet.value;
   if (shouldAdd) emit('add-arg');
   else emit('remove-arg');
   displayArgActions.value = shouldAdd;
@@ -394,17 +230,17 @@ const emptyValueNode = {} as ValueNode;
         <!-- eslint-disable vue/no-v-html -- static SVG arrows from the style config -->
         <span
           style="display: inline"
-          v-html="argValue ? ctx.styleConfig.value.arrowOpen : ctx.styleConfig.value.arrowClosed"
+          v-html="isSet ? ctx.styleConfig.value.arrowOpen : ctx.styleConfig.value.arrowClosed"
         />
         <!-- eslint-enable vue/no-v-html -->
       </template>
       <template v-else>
-        <Checkbox :checked="!!argValue" :style-config="ctx.styleConfig.value" style="margin-right: 4px" />
+        <Checkbox :checked="isSet" :style-config="ctx.styleConfig.value" style="margin-right: 4px" />
       </template>
 
       <span
         :style="{ color: ctx.styleConfig.value.colors.attribute }"
-        @mouseenter="!!argValue && (displayArgActions = true)"
+        @mouseenter="isSet && (displayArgActions = true)"
         @mouseleave="displayArgActions = false"
       >
         {{ arg.name }}{{ isRequiredArgument(arg) ? '*' : '' }}:
@@ -443,7 +279,41 @@ const emptyValueNode = {} as ValueNode;
       @set-arg-value="event => emit('set-arg-value', event)"
     />
 
-    <div v-if="inputComponent?.type === 'object' && argValue?.kind === 'ObjectValue'" style="margin-left: 16px">
+    <!-- List of scalars or enums: one input per value -->
+    <span v-if="inputComponent?.type === 'list'" class="list-input">
+      <span class="list-bracket">[</span>
+      <span v-for="(item, index) in inputComponent.items" :key="index" class="list-item">
+        <span v-if="item.variable" :style="{ color: ctx.styleConfig.value.colors.variable }">{{ item.variable }}</span>
+        <select v-else-if="inputComponent.enumValues" :value="item.text" @change="setListItem(index, $event)">
+          <option v-for="name in inputComponent.enumValues" :key="name" :value="name">{{ name }}</option>
+        </select>
+        <select
+          v-else-if="inputComponent.boolean"
+          :value="item.text"
+          :style="{ color: ctx.styleConfig.value.colors.builtin }"
+          @change="setListItem(index, $event)"
+        >
+          <option value="true">true</option>
+          <option value="false">false</option>
+        </select>
+        <ScalarInput v-else :arg="arg" :arg-value="item.node" @set-arg-value="event => setListItem(index, event)" />
+        <button
+          type="button"
+          class="list-button"
+          title="Remove this value"
+          aria-label="Remove this value"
+          @click.stop="removeListItem(index)"
+        >
+          ×
+        </button>
+      </span>
+      <button type="button" class="list-button" title="Add a value" aria-label="Add a value" @click.stop="addListItem">
+        +
+      </button>
+      <span class="list-bracket">]</span>
+    </span>
+
+    <div v-if="inputComponent?.type === 'object'" style="margin-left: 16px">
       <InputArgView
         v-for="(field, name) in inputComponent.fields"
         :key="name"
@@ -451,7 +321,7 @@ const emptyValueNode = {} as ValueNode;
         :parent-field="parentField"
         :selection="props.selection"
         :selections="props.selections"
-        :object-value="argValue"
+        :object-value="inputComponent.value"
         :definition="props.definition"
         @modify-fields="fields => emit('set-arg-fields', fields)"
       />
@@ -467,5 +337,47 @@ const emptyValueNode = {} as ValueNode;
 
 .abstract-arg-view :deep(svg) {
   display: inline;
+}
+
+/* List repeater: flat, wraps when the values do not fit on one line. */
+.list-input {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  vertical-align: middle;
+}
+
+.list-item {
+  align-items: center;
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* Compact: the explorer's select rule (Explorer.vue) adds margins sized for a single dropdown. */
+.list-input .list-item select {
+  margin: 0;
+  padding: 0 var(--px-4);
+  width: auto;
+}
+
+.list-bracket {
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+}
+
+.list-button {
+  background: none;
+  border: none;
+  border-radius: var(--border-radius-4);
+  color: hsla(var(--color-neutral), var(--alpha-secondary));
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.list-button:hover {
+  background: hsla(var(--color-neutral), var(--alpha-background-medium));
+  color: hsl(var(--color-neutral));
 }
 </style>

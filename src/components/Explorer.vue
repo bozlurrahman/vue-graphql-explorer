@@ -206,6 +206,7 @@ provide(ExplorerContextKey, {
   getDefaultScalarArgValue: props.getDefaultScalarArgValue || defaultGetDefaultScalarArgValue,
   makeDefaultArg: toRef(props, 'makeDefaultArg'),
   onRunOperation: handleRunOperation,
+  newVariableDefinitions: [],
 });
 
 onMounted(() => explorerRef.value?.scrollTo({ left: 0 }));

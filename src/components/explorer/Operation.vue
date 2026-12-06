@@ -10,7 +10,12 @@ import {
 } from 'graphql';
 import { computed, ref } from 'vue-demi';
 import { useExplorerContext } from '../../composables/useExplorerContext';
-import { DEFAULT_DOCUMENT, type AvailableFragments, type OperationType } from '../../lib/explorer';
+import {
+  DEFAULT_DOCUMENT,
+  syncVariableDefinitions,
+  type AvailableFragments,
+  type OperationType,
+} from '../../lib/explorer';
 import RootView from './RootView.vue';
 import { useEditorStore } from '../../stores/editor';
 import { useSchemaStore } from '../../stores/schema';
@@ -102,7 +107,14 @@ function handleOperationEdit(newDefinition?: DefinitionNode | null) {
     const newDefinitions = editorStore.activeParsedQuery.definitions.map(def =>
       def === props.operation ? newDefinition : def,
     );
-    const newDoc = { ...editorStore.activeParsedQuery, definitions: newDefinitions };
+    // Variable definitions follow the edit: unchecking `take: $take` removes `$take`, and a `$` click adds the
+    // definition from ctx.newVariableDefinitions, also in the operations that spread an edited fragment.
+    const newDoc = syncVariableDefinitions(
+      editorStore.activeParsedQuery,
+      { ...editorStore.activeParsedQuery, definitions: newDefinitions },
+      ctx.newVariableDefinitions,
+    );
+    ctx.newVariableDefinitions.length = 0;
     editorStore.updateActiveTabValues({ query: print(newDoc) });
     return newDoc;
   }

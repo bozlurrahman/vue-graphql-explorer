@@ -4,6 +4,7 @@ import {
   byteLength,
   formatBytes,
   formatDuration,
+  formatStreamLog,
   jsonObjectStatus,
   prettifyJson,
   prettifyQuery,
@@ -116,5 +117,22 @@ describe('endpoint URL checks', () => {
     expect(isSameOrigin('https://a.example/graphql', 'https://b.example/graphql')).toBe(false);
     expect(isSameOrigin('http://a.example/graphql', 'https://a.example/graphql')).toBe(false);
     expect(isSameOrigin('not a url ::', 'https://a.example/')).toBe(false);
+  });
+});
+
+describe('formatStreamLog', () => {
+  const at = new Date(2026, 0, 1, 9, 5, 7).getTime();
+
+  it('lists payloads newest first, each under a time and number line', () => {
+    const log = formatStreamLog([
+      { at, text: '{"a": 1}' },
+      { at: at + 1000, text: '{"a": 2}' },
+    ]);
+    expect(log).toBe('// 09:05:08 · #2\n{"a": 2}\n\n// 09:05:07 · #1\n{"a": 1}');
+  });
+
+  it('numbers from the total when old payloads were dropped', () => {
+    expect(formatStreamLog([{ at, text: 'x' }], 150)).toBe('// 09:05:07 · #150\nx');
+    expect(formatStreamLog([])).toBe('');
   });
 });
