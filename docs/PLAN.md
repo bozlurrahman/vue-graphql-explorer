@@ -228,6 +228,16 @@ How one source serves Vue 2 and Vue 3:
   - Open, for the owner:
     - Turn on private vulnerability reporting in the GitHub repository settings, which `SECURITY.md` relies on.
     - Optionally add a `CODE_OF_CONDUCT.md`. It needs a contact address for reports.
+- [x] **EXP-15 UI preview in the README.** Done 2026-12-06.
+  - README: an animated GIF under the intro (query builder, run, documentation) and a Features section with four
+    screenshots (query builder, editor completion and lint, documentation search, subscription log). The images
+    live in `docs/media/` (not in the npm package) and are linked by `raw.githubusercontent.com` URL, so npm shows
+    them too.
+  - `scripts/readme-media.mjs` (`npm run media`) records them. It starts the demo server, the Vue 3 playground
+    (port 5199) and headless Chrome, and drives the page through the DevTools protocol over `ws` (no new
+    dependency). A fake cursor shows the clicks in the GIF; ffmpeg makes the GIF (960 px wide, 12 fps).
+  - Found while recording: completion labels used the editor text colour on the dark popup and were nearly
+    invisible. Fixed in `src/styles/simple-editor.css`.
 - [x] **EXP-12 Docs.** Done 2026-11-19: `docs/PLAN.md`, `CONTRIBUTING.md`, `CLAUDE.md`, README with props. In
   intelli-app-operations: `CLAUDE.md` (related repositories), EXP-09 / EXP-11 only in its plan, and the consumer rule
   in `docs/CODING-STANDARDS.md` (npm version range; `npm link` / `file:` never committed). Keep these in step.
@@ -393,3 +403,4 @@ Then update the status table below.
 | EXP-12 | Docs | done 2026-11-19 |
 | EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
 | EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable` | done 2026-11-25 |
+| EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media` | done 2026-12-06 |

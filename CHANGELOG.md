@@ -14,6 +14,8 @@ contain breaking changes; they are listed under **Breaking**.
 
 ### Fixed
 
+- Editor completion: the suggestion names were drawn in the editor's dark text colour on the dark popup, so they
+  were nearly invisible. They now use the popup's text colour.
 - Subscriptions to an endpoint with a trailing slash (`https://api.example.com/graphql/`) never connected: the
   websocket URL kept the slash, and websocket servers such as Apollo match the path exactly and refuse the upgrade
   with 400. The websocket URL derived from the endpoint now drops a trailing slash. A `wsUrl` prop is used as given.

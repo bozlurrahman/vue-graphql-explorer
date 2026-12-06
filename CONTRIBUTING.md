@@ -87,6 +87,9 @@ query Headers {
   (`https://...`) in the session header. The server must allow CORS.
 - **Your own GraphQL server.** Start the playground with `VITE_PROXY_TARGET=http://localhost:PORT npm run dev`.
   The playground then forwards `/graphql` to that server.
+- **README pictures.** `npm run media` records `docs/media/` (the GIF and screenshots in the README) from the
+  Vue 3 playground and the demo server. It needs Google Chrome or Chromium and ffmpeg, and a built `dist/`. Run it
+  after a visible UI change. If a step can no longer find its element, the script saves a screenshot of the page.
 
 ## Project layout
 

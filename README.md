@@ -7,6 +7,34 @@ explorer, history, and a point-and-click query builder.
 Status: 0.x. Minor versions may break the API; see [`CHANGELOG.md`](CHANGELOG.md).
 Plan and status: [`docs/PLAN.md`](docs/PLAN.md).
 
+![Build a query with the explorer, run it, then open the type in the documentation](https://raw.githubusercontent.com/bozlurrahman/vue-graphql-explorer/main/docs/media/explorer.gif)
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/bozlurrahman/vue-graphql-explorer/main/docs/media/explorer.png" alt="Query builder with arguments and a response"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/bozlurrahman/vue-graphql-explorer/main/docs/media/editor.png" alt="Query editor with completion and a lint error"></td>
+  </tr>
+  <tr>
+    <td><b>Query builder.</b> Check fields and arguments; the query updates as you click. Enums get a dropdown,
+      lists and input objects get their own editors, and the <code>$</code> button turns a value into a variable.</td>
+    <td><b>Query editor.</b> Completion from the schema (<kbd>Ctrl</kbd>+<kbd>Space</kbd>), linting, prettify, and
+      variables and headers editors.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/bozlurrahman/vue-graphql-explorer/main/docs/media/docs.png" alt="Documentation explorer with search results"></td>
+    <td><img src="https://raw.githubusercontent.com/bozlurrahman/vue-graphql-explorer/main/docs/media/subscription.png" alt="Subscription payloads, newest first"></td>
+  </tr>
+  <tr>
+    <td><b>Documentation.</b> Browse types and fields, or search them by name.</td>
+    <td><b>Subscriptions.</b> Both websocket protocols. Each payload shows its time and number, newest first.</td>
+  </tr>
+</table>
+
+Also: tabs, history with favorites, response time and size, and keyboard shortcuts. The pictures show the demo
+server from the repository (see [Contributing](#contributing)).
+
 ## Install
 
 ```bash

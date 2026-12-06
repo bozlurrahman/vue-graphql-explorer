@@ -71,6 +71,7 @@
     "test:ssr:vue2": "node ./scripts/ssr-check-vue2.mjs",
     "test:vue2": "vitest run --config toolchain/vue2/vitest.config.mjs",
     "size": "node ./scripts/size-report.mjs",
+    "media": "node ./scripts/readme-media.mjs",
     "playground": "node ./scripts/playground.mjs vue3",
     "playground:vue2": "node ./scripts/playground.mjs vue2",
     "playground:server": "node ./playground/server/index.mjs",
