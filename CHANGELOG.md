@@ -14,7 +14,7 @@ contain breaking changes; they are listed under **Breaking**.
 
 ### Fixed
 
-- Subscriptions to an endpoint with a trailing slash (`http://localhost:30011/graphql/`) never connected: the
+- Subscriptions to an endpoint with a trailing slash (`https://api.example.com/graphql/`) never connected: the
   websocket URL kept the slash, and websocket servers such as Apollo match the path exactly and refuse the upgrade
   with 400. The websocket URL derived from the endpoint now drops a trailing slash. A `wsUrl` prop is used as given.
 - `wsProtocol: 'subscriptions-transport-ws'`: headers from the header editor (such as `authorization`) were not sent
