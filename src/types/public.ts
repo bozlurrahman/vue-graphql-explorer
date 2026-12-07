@@ -1,6 +1,7 @@
 // Public types. `GraphqlExplorerProps` is repeated as a local interface in GraphqlExplorer.vue, because the
 // Vue 2.7 compiler only reads prop types declared in the same file. Keep both in step.
 import type { Fetcher } from '../lib/explorer';
+import type { ExplorerPlugin } from './plugin';
 
 export type { Fetcher, FetcherOpts, FetcherParams, FetcherResult } from '../lib/explorer';
 
@@ -34,4 +35,9 @@ export interface GraphqlExplorerProps {
    * Has no effect with a custom `fetcher`.
    */
   urlEditable?: boolean;
+  /**
+   * Plugins (see `vue-graphql-explorer/plugin`). Their panels follow the built-in ones in the sidebar, in array
+   * order. Read once when the explorer mounts.
+   */
+  plugins?: ExplorerPlugin[];
 }

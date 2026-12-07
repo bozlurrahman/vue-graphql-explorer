@@ -70,6 +70,7 @@ function onDragEnd() {
     >
       <UnStyledButton type="button" class="graphiql-tab-button" @click="switchTab(i)">
         {{ tab.title || 'Untitled' }}
+        <span v-for="(badge, pluginId) in tab.badges" :key="pluginId" class="graphiql-tab-badge">{{ badge }}</span>
       </UnStyledButton>
 
       <ToolTip label="Close Tab">
@@ -116,6 +117,11 @@ function onDragEnd() {
 .graphiql-tab.graphiql-tab-active {
   background-color: hsla(var(--color-neutral), var(--alpha-background-heavy));
   color: hsla(var(--color-neutral), 1);
+}
+
+.graphiql-tab-badge {
+  margin-left: var(--px-4);
+  opacity: 0.8;
 }
 
 button.graphiql-tab-button {

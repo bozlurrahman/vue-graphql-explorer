@@ -1,0 +1,152 @@
+// Public plugin API (EXP-16). Exported from `vue-graphql-explorer/plugin`.
+// Version 1. Plain data and functions only: plugins never see the internal stores, so stores can change without
+// breaking plugins. A breaking change here needs a new `apiVersion`.
+import type { Component } from 'vue-demi';
+import type { GraphQLSchema } from 'graphql';
+
+export const PLUGIN_API_VERSION = 1;
+
+export interface ExplorerPlugin {
+  /** Unique per explorer. Namespaces storage, tab meta, badges and commands. Built-in ids: documentation, history, explorer. */
+  id: string;
+  /** Sidebar tooltip. */
+  title: string;
+  /** SVG markup (rendered as HTML: only trusted, static markup) or a component. */
+  icon?: string | Component;
+  /** Must be 1. The explorer skips a plugin with another version and warns in the console. */
+  apiVersion: number;
+  /** Sidebar panel. Receives the `api` prop. Without a panel the plugin has no sidebar button. */
+  panel?: Component;
+  /** Runs once per explorer instance, before the first render. May return a dispose function. */
+  setup?: (api: ExplorerPluginApi) => void | (() => void);
+}
+
+/** A tab as plugins see it. A snapshot: change tabs through `api.tabs`, never by writing to this object. */
+export interface PluginTab {
+  readonly id: string;
+  readonly title: string;
+  readonly query: string;
+  readonly variables: string;
+  /** Header editor text. Credential headers are never stored with tabs, but they are here while the tab is open. */
+  readonly headers: string;
+  readonly operationName: string | null;
+  /** This plugin's data for the tab (`null` when it has none). Stored with the tabs in localStorage. */
+  readonly meta: unknown;
+  /** This plugin's badge on the tab (`null` when none). */
+  readonly badge: string | null;
+  readonly active: boolean;
+}
+
+export interface TabValues {
+  query?: string;
+  variables?: string;
+  headers?: string;
+  operationName?: string | null;
+}
+
+export interface OpenTabOptions {
+  /** This plugin's data for the new tab, stored with it (JSON-serializable). */
+  meta?: unknown;
+  /**
+   * Focus a tab that already holds this content instead of opening another: `true` matches a tab whose meta is
+   * JSON-equal to `meta`; a function matches any tab it returns true for.
+   */
+  focusExisting?: boolean | ((tab: PluginTab) => boolean);
+}
+
+/** A request as the editors hold it, before host headers are added. */
+export interface ExplorerRequest {
+  query: string;
+  variables: Record<string, unknown> | undefined;
+  /** Header editor headers only; host `headers` are added after the hooks and never passed to them. */
+  headers: Record<string, unknown> | undefined;
+  operationName: string | null;
+}
+
+/**
+ * Runs before every request, in plugin order. Return changed values (or nothing to keep them). Throw to stop the
+ * request: the error message is shown in the response pane.
+ */
+export type BeforeRequestHook = (request: ExplorerRequest) => ExplorerRequest | void | Promise<ExplorerRequest | void>;
+
+export interface ExplorerResponse {
+  query: string;
+  variables: Record<string, unknown> | undefined;
+  operationName: string | null;
+  /** The result (for a stream: one payload). Absent when the request failed. */
+  result?: unknown;
+  /** Error text when the request failed. */
+  error?: string;
+  /** Milliseconds since the request started. */
+  durationMs: number;
+  /** True for subscriptions and other multi-payload results; the hook then runs once per payload. */
+  stream: boolean;
+}
+
+export type AfterResponseHook = (response: ExplorerResponse) => void;
+
+export interface ExplorerCommand {
+  /** Unique within the plugin. */
+  id: string;
+  /** Shown in the keyboard shortcuts dialog. */
+  title: string;
+  /** For example `Ctrl+S` or `Ctrl+Shift+K`. `Ctrl` also matches Cmd on macOS. */
+  keys: string;
+  run: () => void;
+}
+
+export interface ExplorerPluginApi {
+  readonly apiVersion: 1;
+  /** The plugin's own id. */
+  readonly pluginId: string;
+
+  tabs: {
+    /** All tabs, reactive (read inside a computed, a watcher or a template to track changes). */
+    readonly list: readonly PluginTab[];
+    readonly active: PluginTab | null;
+    /** Opens a tab with these values and returns its id (or focuses a matching tab, see `focusExisting`). */
+    open(values: TabValues, options?: OpenTabOptions): string;
+    /** Changes a tab's values. `meta` replaces this plugin's meta (`null` removes it). */
+    update(id: string, values: TabValues & { meta?: unknown }): void;
+    focus(id: string): void;
+    /** A short text after the tab title (for example `•` for unsaved changes), or `null` to remove it. Not stored. */
+    setBadge(id: string, badge: string | null): void;
+    /** Called after any tab change. Returns a function that removes the listener. */
+    onChange(fn: (tabs: readonly PluginTab[]) => void): () => void;
+  };
+
+  requests: {
+    onBeforeRequest(fn: BeforeRequestHook): () => void;
+    onAfterResponse(fn: AfterResponseHook): () => void;
+  };
+
+  ui: {
+    /** A component in the session header, next to the tabs. Receives the `api` prop. */
+    addHeaderItem(component: Component): () => void;
+    /** A keyboard shortcut that works anywhere in the explorer, listed in the shortcuts dialog. */
+    addCommand(command: ExplorerCommand): () => void;
+    /** Shows a plugin's panel (`null` closes the panel). Default: this plugin. */
+    openPanel(id?: string | null): void;
+    /** A short message in the corner of the explorer. */
+    notify(text: string, kind?: 'info' | 'error'): void;
+  };
+
+  /** localStorage under `<storageKey>:plugin:<id>:`; memory only when storage is blocked. */
+  storage: {
+    get<T = unknown>(key: string): T | null;
+    /** Returns false when the value could not be stored (quota, blocked storage). */
+    set(key: string, value: unknown): boolean;
+    remove(key: string): void;
+  };
+
+  host: {
+    /** Resolves the host `headers` prop, for the plugin's own HTTP calls. Never stored by the explorer. */
+    getHeaders(): Promise<Record<string, string>>;
+    /** The `url` prop. */
+    readonly url: string;
+    /** The endpoint requests go to (differs from `url` when the user typed another one). */
+    readonly endpoint: string;
+    /** The introspected schema, reactive; null until loaded. Read-only. */
+    readonly schema: GraphQLSchema | null;
+  };
+}

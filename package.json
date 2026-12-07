@@ -48,6 +48,18 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/vue2/index.js"
     },
+    "./plugin": {
+      "types": "./dist/types/plugin.d.ts",
+      "import": "./dist/plugin.js"
+    },
+    "./vue3/plugin": {
+      "types": "./dist/types/plugin.d.ts",
+      "import": "./dist/vue3/plugin.js"
+    },
+    "./vue2/plugin": {
+      "types": "./dist/types/plugin.d.ts",
+      "import": "./dist/vue2/plugin.js"
+    },
     "./style.css": "./dist/style.css",
     "./vue3/style.css": "./dist/vue3/style.css",
     "./vue2/style.css": "./dist/vue2/style.css",

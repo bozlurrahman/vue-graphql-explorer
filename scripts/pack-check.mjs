@@ -20,7 +20,8 @@ const allowed = [
   /^CHANGELOG\.md$/,
   /^scripts\/(switch|postinstall)\.mjs$/,
   /^dist\/(index\.js|style\.css)$/,
-  /^dist\/vue[23]\/(index\.js|style\.css)$/,
+  /^dist\/(plugin\.js)$/,
+  /^dist\/vue[23]\/([A-Za-z0-9_-]+\.js|style\.css)$/,
   /^dist\/types\/.+\.d\.ts$/,
 ];
 const forbiddenText = [
@@ -43,11 +44,24 @@ for (const file of files) {
   const text = readFileSync(join(root, file), 'utf8');
   for (const re of forbiddenText) if (re.test(text)) problems.push(`${file} matches ${re}`);
 }
-for (const required of ['dist/vue3/index.js', 'dist/vue2/index.js', 'dist/types/index.d.ts', 'README.md', 'LICENSE']) {
+for (const required of [
+  'dist/vue3/index.js',
+  'dist/vue2/index.js',
+  'dist/vue3/plugin.js',
+  'dist/vue2/plugin.js',
+  'dist/plugin.js',
+  'dist/types/index.d.ts',
+  'dist/types/plugin.d.ts',
+  'README.md',
+  'LICENSE',
+]) {
   if (!files.includes(required)) problems.push(`missing: ${required}`);
 }
 if (readFileSync(join(root, 'dist/index.js'), 'utf8').trim() !== "export * from './vue3/index.js';") {
   problems.push('dist/index.js must point at vue3 (run `npm run build`)');
+}
+if (readFileSync(join(root, 'dist/plugin.js'), 'utf8').trim() !== "export * from './vue3/plugin.js';") {
+  problems.push('dist/plugin.js must point at vue3 (run `npm run build`)');
 }
 
 console.log(`${pack.name}@${pack.version}: ${files.length} files, ${(pack.size / 1024).toFixed(1)} kB packed`);

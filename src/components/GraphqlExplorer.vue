@@ -5,6 +5,7 @@ import GraphiQLInterface from './GraphiQLInterface.vue';
 import type { Fetcher } from '../lib/explorer';
 import { createExplorerStores, disposeExplorerStores, ExplorerStoresKey } from '../stores/registry';
 import type { GraphqlExplorerProps, HeadersOption, WsProtocol } from '../types/public';
+import type { ExplorerPlugin } from '../types/plugin';
 
 // Same as GraphqlExplorerProps (src/types/public.ts); the Vue 2.7 compiler needs it declared in this file.
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   storageKey?: string;
   defaultQuery?: string;
   urlEditable?: boolean;
+  plugins?: ExplorerPlugin[];
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -26,6 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
   storageKey: 'graphiql',
   defaultQuery: undefined,
   urlEditable: false,
+  plugins: undefined,
 });
 
 // The stores read the reactive props object directly, so prop changes reach them.

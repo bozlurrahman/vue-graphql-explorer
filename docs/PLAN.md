@@ -18,6 +18,13 @@ Vue 3. The nuxt admin panel (Vue 3) is its first user and installs it from npm l
   `intelli-app-operations`. GitHub: `bozlurrahman/vue-graphql-explorer` (personal account), remote
   `git@github-intelli:bozlurrahman/vue-graphql-explorer.git` (SSH host alias `github-intelli`). This repo owns its
   CI, release tags, `CHANGELOG.md` and coding rules. This plan tracks the work until 1.0.0; after that, GitHub issues.
+- 2026-12-06: saved APIs (collections, like Postman) come as a **plugin**, at the owner's choice. The explorer first
+  gets a public plugin API (EXP-16); the collections plugin is a separate package built on it (EXP-17), with the
+  browser UI and an optional Node server part that stores data in SQLite (default), PostgreSQL, MySQL/MariaDB or
+  MongoDB.
+- 2026-12-07: the collections plugin has its own git repository, `/var/www/html/bysl/vue-graphql-explorer-collections`
+  (sibling of this one; npm `vue-graphql-explorer-collections`, free on 2026-12-07), not `plugins/collections/` here.
+  It uses only the published `vue-graphql-explorer/plugin` entry, which proves the API works for third parties.
 
 ## Package shape
 
@@ -238,6 +245,79 @@ How one source serves Vue 2 and Vue 3:
     dependency). A fake cursor shows the clicks in the GIF; ffmpeg makes the GIF (960 px wide, 12 fps).
   - Found while recording: completion labels used the editor text colour on the dark popup and were nearly
     invisible. Fixed in `src/styles/simple-editor.css`.
+- [ ] **EXP-16 Public plugin API.** Planned 2026-12-06. Needed by EXP-17; usable by any host for its own panels.
+  - **Today.** Sidebar panels are a fixed internal list (`GraphiQLInterface.vue` sets `pluginStore.plugins` to
+    Documentation, History, Explorer; type `GraphiQLPlugin { title, icon, content }` in `src/lib/explorer.ts`). A
+    panel cannot reach tabs, requests or the header bar except through internal stores, which are not public.
+  - **Host side.** New prop `plugins: ExplorerPlugin[]`. Their panels are added after the built-in ones in the
+    sidebar; order follows the array. A plugin with an `id` already in use is skipped with a console warning.
+  - **Plugin side.** New entry `vue-graphql-explorer/plugin` (Vue 2.7 and Vue 3 builds like the main entry):
+    ```ts
+    export default defineExplorerPlugin({
+      id: 'collections',            // unique; namespaces storage and commands
+      title: 'Collections',         // sidebar tooltip
+      icon: '<svg ...>',            // SVG string or component
+      apiVersion: 1,                // explorer refuses (with a warning) an unknown version
+      panel: CollectionsPanel,      // component; receives the `api` prop
+      setup(api) { ...; return () => { /* dispose */ } },  // once per explorer instance
+    });
+    ```
+  - **`ExplorerPluginApi` (version 1).** Plain data and functions, no store internals, so stores can change
+    without breaking plugins:
+    - `tabs`: read-only reactive list `{ id, title, query, variables, headers, operationName, meta }`,
+      `activeTab`, `openTab(values, { meta, focusExisting })`, `updateTab(id, values)`, `focusTab(id)`,
+      `onTabsChange(fn)`. `meta` is per-plugin data stored with the tab (for example the saved request a tab came
+      from), namespaced by plugin id. Credential headers are still stripped when tabs are stored (EXP-06).
+    - `requests`: `onBeforeRequest(fn)` gets `{ query, variables, headers, operationName }` from the editors and
+      may return changed values (environment placeholders); `onAfterResponse(fn)` gets the result and duration.
+      Hooks run in plugin order; a hook that throws stops the request and shows its message in the response pane.
+      Host `headers` are added after the hooks and are never passed to them.
+    - `ui`: `addHeaderItem(component)` (session header, next to the tabs; for an environment picker),
+      `addCommand({ id, title, keys, run })` (keyboard shortcut, listed in the shortcuts dialog; `Ctrl+S` free
+      today), `openPanel(id)`, `notify(text, 'info' | 'error')` (small toast).
+    - `storage`: `get`, `set`, `remove` in localStorage under `<storageKey>:plugin:<id>:`, memory only when
+      storage is blocked (same rules as `src/stores/storage.ts`).
+    - `host`: `getHeaders()` (resolves the host `headers` prop, so a plugin's own HTTP calls carry the host's
+      auth; never stored by the explorer), `url`, `schema` (read-only, may be null).
+  - **Building blocks** exported from `vue-graphql-explorer/plugin` so plugins look native and work in both Vue
+    versions: `h` helpers (`src/lib/h.ts`), `v-portal`, icons, `ToolTip`, `UnStyledButton`, a dialog, a tree list,
+    and the CSS variables. A plugin package builds twice (Vue 2.7 / Vue 3) with the same Vite setup as this repo.
+  - **Isolation.** `setup` errors and panel render errors (`onErrorCaptured`) disable only that plugin and show an
+    error in its panel; the explorer keeps working.
+  - **Dogfood.** History moves onto the API (it needs tabs, `onAfterResponse` and storage), which proves the API
+    covers a real panel. Documentation and Explorer stay internal for now.
+  - **Docs and tests.** README section "Writing a plugin", which lists `vue-graphql-explorer-collections` as the
+    official example plugin (owner, 2026-12-07); example plugin in `playground/` (shows the last response size). Tests: API contract (tabs, hooks order, meta, storage namespace, version refusal, isolation) on
+    Vue 3 and Vue 2.7; both playgrounds in headless Chrome. Release 0.3.0 (new API, no breaking change).
+  - **For external plugins** (the collections plugin lives in its own repository, EXP-17): exports `./plugin`,
+    `./vue2/plugin` and `./vue3/plugin` (picked by the same switch as `.`), with types; `stripCredentialHeaders`
+    exported there. Before 0.3.0, publish `0.3.0-beta.N` under the npm dist-tag `next` from CI, so the plugin's CI
+    installs the API from npm and never from a `file:` path.
+  - **Progress 2026-12-07 (not committed): API version 1 built.**
+    - Done: `plugins` prop; `src/plugin.ts` entry (second Vite entry, shared chunks with stable names, switch writes
+      `dist/plugin.js`, exports `./plugin`, `./vue2/plugin`, `./vue3/plugin`); `src/types/plugin.ts`;
+      `src/plugins/install.ts` (checks, API objects, setup, dispose); plugin store with hooks, header items,
+      commands and notices; `PluginPanel.vue` (render errors stay in the panel); tab `meta` (stored) and `badges`
+      (not stored) in `TabState`; hooks in `execution.ts` (history keeps the editor text from before the hooks).
+    - Names differ from the sketch above: the API is grouped, `api.tabs.{list, active, open, update, focus,
+      setBadge, onChange}`, `api.requests.{onBeforeRequest, onAfterResponse}`, `api.ui.{addHeaderItem,
+      addCommand, openPanel, notify}`, `api.storage.{get, set, remove}`, `api.host.{getHeaders, url, endpoint,
+      schema}`. `setBadge` is new (collections' unsaved dot). Commands need Ctrl or Alt; the explorer's own
+      shortcuts (Ctrl+Enter, Ctrl+Shift+P, Ctrl+/, Ctrl+Space) and keys another plugin took are refused with a
+      warning.
+    - Checked: lint, typecheck, 158 tests on Vue 3 and 28 component tests on Vue 2.7 (9 new in
+      `test/component/plugins.test.ts`: panel and api prop, tabs and meta, hooks order and isolation from host
+      headers, throwing hook, storage namespace and host data, version and duplicate refusal, setup and render
+      errors, header items, commands, notices, dispose), build, SSR (Vue 2.7), `pack:check`. Example plugin
+      `responseSizePlugin.ts` in both playgrounds (header item, panel, Ctrl+Alt+L command, notice), checked in
+      headless Chrome on Vue 3 and Vue 2.7: no console warnings or errors.
+    - Left: History on the API (dogfood); dialog and tree list building blocks; README "Writing a plugin"; release
+      `0.3.0-beta.1` (dist-tag `next`) so COL-03 can start.
+- [ ] **EXP-17 Collections plugin (like Postman).** Planned 2026-12-06. Depends on EXP-16. Moved on 2026-12-07 to
+  its own repository, `/var/www/html/bysl/vue-graphql-explorer-collections` (npm `vue-graphql-explorer-collections`,
+  GitHub `bozlurrahman/vue-graphql-explorer-collections`). Full plan and status there: `docs/PLAN.md`, items COL-01
+  to COL-10. This repository only ships what that plan needs from EXP-16 (exports, `0.3.0-beta.N` prereleases); the
+  demo server here does not mount the collections handler (that repository has its own demo server).
 - [x] **EXP-12 Docs.** Done 2026-11-19: `docs/PLAN.md`, `CONTRIBUTING.md`, `CLAUDE.md`, README with props. In
   intelli-app-operations: `CLAUDE.md` (related repositories), EXP-09 / EXP-11 only in its plan, and the consumer rule
   in `docs/CODING-STANDARDS.md` (npm version range; `npm link` / `file:` never committed). Keep these in step.
@@ -404,3 +484,5 @@ Then update the status table below.
 | EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
 | EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable` | done 2026-11-25 |
 | EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media` | done 2026-12-06 |
+| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it | in progress: API version 1 built and tested 2026-12-07 (not committed); left: History on it, dialog and tree list, README, `0.3.0-beta.1` |
+| EXP-17 | Collections plugin: collections, folders, environments, import; server stores SQLite / SQL / MongoDB | planned 2026-12-06; own repository `vue-graphql-explorer-collections` since 2026-12-07 (COL-01 to COL-10 there) |

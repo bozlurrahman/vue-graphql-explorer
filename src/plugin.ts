@@ -1,0 +1,23 @@
+// Plugin entry: `vue-graphql-explorer/plugin` (EXP-16). Everything a plugin package needs, in both Vue builds.
+// Plugins use only this entry, never the explorer's internal modules.
+export { PLUGIN_API_VERSION } from './types/plugin';
+export type {
+  AfterResponseHook,
+  BeforeRequestHook,
+  ExplorerCommand,
+  ExplorerPlugin,
+  ExplorerPluginApi,
+  ExplorerRequest,
+  ExplorerResponse,
+  OpenTabOptions,
+  PluginTab,
+  TabValues,
+} from './types/plugin';
+export { defineExplorerPlugin } from './plugins/define';
+export { isCredentialHeader, stripCredentialHeaders } from './lib/credentials';
+
+// Building blocks, so plugin panels look like the explorer and run on Vue 2.7 and Vue 3.
+export { hWithHtml, hWithProps } from './lib/h';
+export { vPortal } from './directives/portal';
+export { default as ToolTip } from './components/ToolTip.vue';
+export { default as UnStyledButton } from './components/UnStyledButton.vue';

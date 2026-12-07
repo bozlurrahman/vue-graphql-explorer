@@ -38,12 +38,17 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       cssCodeSplit: false,
       lib: {
-        entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+        // Two entries share their chunks, so the plugin entry and the component use the same module instances.
+        entry: {
+          index: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+          plugin: fileURLToPath(new URL('./src/plugin.ts', import.meta.url)),
+        },
         formats: ['es'],
-        fileName: () => 'index.js',
+        fileName: (_format, name) => `${name}.js`,
         cssFileName: 'style',
       },
-      rollupOptions: { external },
+      // Chunks shared by the two entries keep stable names (no hash): the package version already identifies them.
+      rollupOptions: { external, output: { chunkFileNames: '[name].js' } },
     },
   };
 });

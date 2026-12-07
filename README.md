@@ -170,6 +170,7 @@ install issue, not specific to this package.
 | `storageKey` | `string` | `'graphiql'` | Prefix for `localStorage` keys (tabs, history). Give each explorer on one origin its own. |
 | `defaultQuery` | `string` | welcome text | Query for new tabs. |
 | `urlEditable` | `boolean` | `false` | Shows an endpoint input that takes a full URL (`https://api.example.com/graphql`); a relative `url` is shown resolved against the page. Host `headers` go only to the origin of `url`: for another origin, only the header editor's headers are sent and `wsUrl` is ignored. No effect with a custom `fetcher`. The typed URL is stored under `storageKey`. |
+| `plugins` | `ExplorerPlugin[]` | none | Plugins from `vue-graphql-explorer/plugin` (plugin API version 1). Their panels follow the built-in ones in the sidebar, in array order. Read once when the explorer mounts. A plugin that fails is switched off on its own. |
 
 Changing `url`, `headers` or `fetcher`, or applying a typed endpoint, refetches the schema.
 

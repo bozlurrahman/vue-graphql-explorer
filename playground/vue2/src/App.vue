@@ -7,12 +7,17 @@
       storage-key="playground"
       :default-query="defaultQuery"
       url-editable
+      :plugins="plugins"
     />
   </div>
 </template>
 
 <script setup lang="ts">
 import { GraphqlExplorer } from 'vue-graphql-explorer/vue2';
+import { responseSizePlugin } from './responseSizePlugin';
+
+// Example plugin (EXP-16): sizes of recent responses, in the header and in a sidebar panel.
+const plugins = [responseSizePlugin];
 
 // Proxied by vite.config.ts to the demo server (or VITE_PROXY_TARGET).
 const url = import.meta.env.VITE_GRAPHQL_URL ?? '/graphql';

@@ -3,11 +3,13 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue-demi';
 import '../styles/explorer.css';
 import '../styles/simple-editor.css';
-import { DOC_EXPLORER_PLUGIN, ExplorerPlugin, HISTORY_PLUGIN, TAB_CLASS_PREFIX } from '../lib/explorer';
+import { TAB_CLASS_PREFIX } from '../lib/explorer';
+import { installPlugins, matchesKeys } from '../plugins/install';
 import { useDragResize } from '../composables/useDragResize';
 
 import ToolTip from './ToolTip.vue';
 import Spinner from './Spinner.vue';
+import PluginPanel from './PluginPanel.vue';
 import HeaderEditor from './HeaderEditor.vue';
 import { CopyIcon, PrettifyIcon, ReloadIcon } from './icons';
 import EndpointInput from './EndpointInput.vue';
@@ -23,7 +25,7 @@ import UnStyledButton from './UnStyledButton.vue';
 import VariableEditor from './VariableEditor.vue';
 import { useEditorStore } from '../stores/editor';
 import { useExecutionStore } from '../stores/execution';
-import { usePluginStore } from '../stores/plugin';
+import { usePluginStore, type PanelEntry } from '../stores/plugin';
 import { useSchemaStore } from '../stores/schema';
 import { useExplorerOptions } from '../stores/registry';
 import { useExplorerFetcher } from '../composables/useExplorerFetcher';
@@ -87,7 +89,23 @@ watch(
   },
 );
 
-pluginStore.plugins = [DOC_EXPLORER_PLUGIN, HISTORY_PLUGIN, ExplorerPlugin];
+// Built-in panels plus the host's `plugins` (read once: later changes to the prop are ignored).
+installPlugins(options.plugins);
+const apiFor = (pluginId: string) => pluginStore.apis[pluginId] ?? null;
+// The store unwraps the entry's types; the panel takes the entry as stored.
+const visibleEntry = computed(() => pluginStore.visiblePlugin as PanelEntry | null);
+
+// Plugin commands (EXP-16) work anywhere in the explorer, editors included.
+const onKeyDown = (event: KeyboardEvent) => {
+  const command = pluginStore.commands.find(c => matchesKeys(event, c.parsed));
+  if (!command) return;
+  event.preventDefault();
+  try {
+    command.run();
+  } catch (error) {
+    pluginStore.notify(error instanceof Error ? error.message : String(error), 'error');
+  }
+};
 
 const pluginResize = useDragResize({
   firstRef: pluginResizeFirstRef,
@@ -146,18 +164,19 @@ const toggleEditorTools = () => {
 </script>
 
 <template>
-  <div class="graphiql-container">
+  <div class="graphiql-container" @keydown="onKeyDown">
     <div class="graphiql-sidebar">
       <div class="graphiql-sidebar-section">
         <ToolbarButton
           v-for="plugin in pluginStore.plugins"
-          :key="plugin.title"
+          :key="plugin.id"
           :label="plugin.title"
           :active="pluginStore.visiblePlugin === plugin"
           @click="pluginStore.visiblePlugin = pluginStore.visiblePlugin === plugin ? null : plugin"
         >
-          <!-- eslint-disable-next-line vue/no-v-html -- static SVG icon bundled with the package -->
-          <span v-html="plugin.icon" />
+          <!-- eslint-disable-next-line vue/no-v-html -- static SVG icon from the package or the host's own plugin -->
+          <span v-if="typeof plugin.icon === 'string'" v-html="plugin.icon" />
+          <component :is="plugin.icon" v-else />
         </ToolbarButton>
       </div>
 
@@ -184,9 +203,7 @@ const toggleEditorTools = () => {
         class="graphiql-plugin-pane"
         :style="{ minWidth: '200px', display: 'flex', flex: '0.333333 1 0%' }"
       >
-        <div class="graphiql-plugin">
-          <component :is="pluginStore.visiblePlugin.content" />
-        </div>
+        <PluginPanel v-if="visibleEntry" :key="visibleEntry.id" :entry="visibleEntry" />
       </div>
 
       <div
@@ -199,6 +216,14 @@ const toggleEditorTools = () => {
       <div ref="pluginResizeSecondRef" class="graphiql-sessions">
         <div class="graphiql-session-header">
           <Tabs aria-label="Select active operation" />
+          <div v-if="pluginStore.headerItems.length" class="graphiql-header-items">
+            <component
+              :is="item.value"
+              v-for="(item, i) in pluginStore.headerItems"
+              :key="item.pluginId + ':' + i"
+              :api="apiFor(item.pluginId)"
+            />
+          </div>
           <EndpointInput v-if="endpoint.isEditable" />
         </div>
 
@@ -334,12 +359,63 @@ const toggleEditorTools = () => {
         </div>
       </div>
     </div>
+    <ul v-if="pluginStore.notices.length" class="graphiql-notices" aria-live="polite">
+      <li
+        v-for="notice in pluginStore.notices"
+        :key="notice.id"
+        class="graphiql-notice"
+        :class="{ 'graphiql-notice-error': notice.kind === 'error' }"
+        :role="notice.kind === 'error' ? 'alert' : 'status'"
+        @click="pluginStore.dismiss(notice.id)"
+      >
+        {{ notice.text }}
+      </li>
+    </ul>
   </div>
 </template>
 
 <style scoped>
+/* Plugin header items (EXP-16), next to the tabs */
+.graphiql-container .graphiql-header-items {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--px-8);
+  padding: 0 var(--px-8);
+}
+
+/* Plugin notices */
+.graphiql-container .graphiql-notices {
+  bottom: var(--px-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--px-8);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  right: var(--px-16);
+  z-index: 20;
+}
+
+.graphiql-container .graphiql-notice {
+  background: hsl(var(--color-base));
+  border: 1px solid hsla(var(--color-neutral), var(--alpha-background-heavy));
+  border-radius: var(--border-radius-4);
+  color: hsl(var(--color-neutral));
+  cursor: pointer;
+  max-width: 320px;
+  padding: var(--px-8) var(--px-12);
+}
+
+.graphiql-container .graphiql-notice-error {
+  border-color: hsl(var(--color-error));
+  color: hsl(var(--color-error));
+}
+
 /* Everything */
 .graphiql-container {
+  position: relative;
   background-color: hsl(var(--color-base));
   display: flex;
   height: 100%;

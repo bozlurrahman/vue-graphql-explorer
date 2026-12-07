@@ -672,6 +672,10 @@ export type TabState = TabDefinition & {
   title: string;
   operationName: string | null;
   response: string | null;
+  /** Plugin data per plugin id (EXP-16). Stored with the tabs. */
+  meta?: Record<string, unknown>;
+  /** Plugin badges per plugin id, shown after the title. Not stored. */
+  badges?: Record<string, string>;
 };
 
 export type TabsState = {
@@ -693,6 +697,7 @@ export type ExplorerNavStackItem = {
 // Plugin System
 // ======================
 export type GraphiQLPlugin = {
+  id: string;
   title: string;
   icon: any;
   content: any;
@@ -726,18 +731,21 @@ export type Fetcher = (params: FetcherParams, opts?: FetcherOpts) => Promise<Fet
 export type VariableToType = { [variable: string]: GraphQLInputType };
 
 export const DOC_EXPLORER_PLUGIN = markRaw({
+  id: 'documentation',
   title: 'Documentation',
   icon: docsIcon,
   content: Documentation,
 });
 
 export const HISTORY_PLUGIN = markRaw({
+  id: 'history',
   title: 'History',
   icon: historyIcon,
   content: History,
 });
 
-export const ExplorerPlugin = markRaw({
+export const EXPLORER_PLUGIN = markRaw({
+  id: 'explorer',
   title: 'Explorer',
   icon: `<svg stroke-width="1.5" viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M18 6H20M22 6H20M20 6V4M20 6V8"></path><path d="M21 20H2C2 20 2 19 2 19V11H21C21 11 22 11 22 11V19C22 19 21 20 21 20Z"></path><path d="M2 11V4C2 4 2 4 2 4H8C8 4 9 4 9 4L12 6C12 6 12 7 12 7H14"></path></svg>`,
   // A component, not a bare render function: Vue 2 treats a plain function in <component :is> as an
@@ -978,6 +986,7 @@ export default function debounce<F extends (...args: any[]) => any>(duration: nu
 export function serializeTabState(tabState: TabsState, shouldPersistHeaders = false) {
   return JSON.stringify(tabState, (key, value) => {
     if (key === 'hash' || key === 'response') return null;
+    if (key === 'badges') return undefined;
     if (key === 'headers') return shouldPersistHeaders ? stripCredentialHeaders(value) : null;
     return value;
   });
@@ -1065,7 +1074,8 @@ export function isTabState(obj: any): obj is TabState {
     hasStringOrNullKey(obj, 'variables') &&
     hasStringOrNullKey(obj, 'headers') &&
     hasStringOrNullKey(obj, 'operationName') &&
-    hasStringOrNullKey(obj, 'response')
+    hasStringOrNullKey(obj, 'response') &&
+    (obj.meta === undefined || (typeof obj.meta === 'object' && obj.meta !== null && !Array.isArray(obj.meta)))
   );
 }
 
@@ -1098,10 +1108,18 @@ export function setPropertiesInActiveTab(
   state: TabsState,
   partialTab: Partial<Omit<TabState, 'id' | 'hash' | 'title'>>,
 ): TabsState {
+  return setPropertiesInTab(state, state.activeTabIndex, partialTab);
+}
+
+export function setPropertiesInTab(
+  state: TabsState,
+  tabIndex: number,
+  partialTab: Partial<Omit<TabState, 'id' | 'hash' | 'title'>>,
+): TabsState {
   return {
     ...state,
     tabs: state.tabs.map((tab, index) => {
-      if (index !== state.activeTabIndex) {
+      if (index !== tabIndex) {
         return tab;
       }
       const newTab = { ...tab, ...partialTab };

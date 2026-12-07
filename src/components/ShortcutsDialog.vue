@@ -1,9 +1,10 @@
 <!-- src/components/gql/ShortcutsDialog.vue -->
 <script setup lang="ts">
 import { vPortal } from '../directives/portal';
-import { onBeforeUnmount, ref } from 'vue-demi';
+import { computed, onBeforeUnmount, ref } from 'vue-demi';
 import UnStyledButton from './UnStyledButton.vue';
 import { KeyboardShortcutIcon } from './icons';
+import { usePluginStore } from '../stores/plugin';
 
 const show = ref(false);
 
@@ -19,12 +20,26 @@ onBeforeUnmount(() => {
   show.value = false;
 });
 
-const shortcuts = [
+const pluginStore = usePluginStore();
+
+const builtIn = [
   { key: 'Ctrl + Enter', desc: 'Execute query' },
   { key: 'Ctrl + Shift + P', desc: 'Prettify query' },
   { key: 'Ctrl + /', desc: 'Toggle comment' },
   { key: 'Ctrl + Space', desc: 'Autocomplete' },
 ];
+
+// Plus the commands plugins added (EXP-16).
+const shortcuts = computed(() => [
+  ...builtIn,
+  ...pluginStore.commands.map(c => ({
+    key: c.keys
+      .split('+')
+      .map(k => k.trim())
+      .join(' + '),
+    desc: c.title,
+  })),
+]);
 </script>
 
 <template>

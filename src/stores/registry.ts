@@ -40,6 +40,11 @@ export function useExplorerOptions(): GraphqlExplorerProps {
   return currentRegistry().options;
 }
 
+/** The registry of the current <GraphqlExplorer> (for code that must run in its effect scope). */
+export function useExplorerRegistry(): ExplorerStores {
+  return currentRegistry();
+}
+
 export function disposeExplorerStores(registry: ExplorerStores): void {
   registry.scope.stop();
   registry.stores.clear();

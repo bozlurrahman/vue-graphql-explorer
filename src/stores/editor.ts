@@ -11,6 +11,7 @@ import {
   parseQuery,
   serializeTabState,
   setPropertiesInActiveTab,
+  setPropertiesInTab,
   type SimpleEditorInstanceWithOperationFacts,
   type TabDefinition,
   type TabState,
@@ -129,6 +130,62 @@ function editorStoreSetup() {
     // Call onTabChange if needed (assume handled externally)
   }
 
+  /** Opens a tab with the given values (plugins, EXP-16). Returns the new tab's id. */
+  function openTab(
+    values: { query?: string; variables?: string; headers?: string; operationName?: string | null },
+    meta?: Record<string, unknown>,
+  ): string {
+    const updatedValues = synchronizeActiveTabValues();
+    let newTab = createTab({
+      query: values.query ?? defaultQueryForNewTabs,
+      variables: values.variables ?? null,
+      headers: values.headers ?? null,
+    });
+    if (meta && Object.keys(meta).length) newTab.meta = meta;
+    if (values.operationName) {
+      // Recomputes the title from the operation name.
+      newTab = setPropertiesInTab({ tabs: [newTab], activeTabIndex: 0 }, 0, {
+        operationName: values.operationName,
+      }).tabs[0]!;
+    }
+    tabs.value = [...updatedValues.tabs, newTab];
+    activeTabIndex.value = updatedValues.tabs.length;
+    storeTabs();
+    setEditorValues(newTab);
+    return newTab.id;
+  }
+
+  /**
+   * Changes any tab by id (plugins, EXP-16). `meta` / `badges` entries are merged per plugin id; a `null` or
+   * `undefined` entry removes it. The editors are updated only when the active tab's text changes.
+   */
+  function updateTab(
+    id: string,
+    values: { query?: string; variables?: string; headers?: string; operationName?: string | null },
+    extra: { meta?: Record<string, unknown>; badges?: Record<string, string | null> } = {},
+  ): void {
+    const index = tabs.value.findIndex(tab => tab.id === id);
+    if (index === -1) return;
+    const current = tabs.value[index]!;
+    const partial: Partial<TabState> = { ...values };
+    if (extra.meta) partial.meta = mergeEntries(current.meta, extra.meta);
+    if (extra.badges) partial.badges = mergeEntries(current.badges, extra.badges) as Record<string, string>;
+    tabs.value = [...setPropertiesInTab(tabState.value, index, partial).tabs];
+    if (extra.meta || 'query' in values || 'variables' in values || 'headers' in values) storeTabs();
+    if (index === activeTabIndex.value && ('query' in values || 'variables' in values || 'headers' in values)) {
+      setEditorValues(tabs.value[index]!);
+    }
+  }
+
+  function mergeEntries<T>(current: Record<string, T> | undefined, changes: Record<string, T | null | undefined>) {
+    const next: Record<string, T> = { ...(current ?? {}) };
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === undefined) delete next[key];
+      else next[key] = value;
+    }
+    return Object.keys(next).length ? next : undefined;
+  }
+
   function changeTab(index: number) {
     activeTabIndex.value = index;
     storeTabs();
@@ -245,6 +302,8 @@ function editorStoreSetup() {
     setQueryEditor,
     setResponseEditor,
     addTab,
+    openTab,
+    updateTab,
     changeTab,
     moveTab,
     closeTab,

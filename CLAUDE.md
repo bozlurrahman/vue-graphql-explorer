@@ -10,6 +10,8 @@ to npm by the account `bozlur`. GitHub `bozlurrahman/vue-graphql-explorer` (remo
   (`VITE_PROXY_TARGET=http://localhost:30011 npm run dev`). The default backend is the demo server
   (`npm run playground:server`, port 4000), so public contributors need nothing else. EXP-09 and EXP-11 change that repo;
   everything else happens here.
+- Collections plugin (EXP-17): own repository `/var/www/html/bysl/vue-graphql-explorer-collections`, plan in its
+  `docs/PLAN.md` (COL-01 to COL-10). It uses only the public `vue-graphql-explorer/plugin` entry (EXP-16).
 
 ## Commands
 

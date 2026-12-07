@@ -21,5 +21,6 @@ if (!existsSync(join(dist, target, 'index.js'))) {
 }
 
 writeFileSync(join(dist, 'index.js'), `export * from './${target}/index.js';\n`);
+writeFileSync(join(dist, 'plugin.js'), `export * from './${target}/plugin.js';\n`);
 writeFileSync(join(dist, 'style.css'), `@import './${target}/style.css';\n`);
 console.log(`[vue-graphql-explorer] switched to ${target}`);

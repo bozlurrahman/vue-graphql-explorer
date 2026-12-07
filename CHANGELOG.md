@@ -6,6 +6,18 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Plugin API (version 1). New prop `plugins` and new entry `vue-graphql-explorer/plugin` (also `/vue2/plugin` and
+  `/vue3/plugin`) with `defineExplorerPlugin`. A plugin can add a sidebar panel, read and open tabs and keep its own
+  data with them (`meta`), show a badge on a tab, change requests before they are sent (`onBeforeRequest`) and see
+  responses (`onAfterResponse`), add items to the session header, add keyboard shortcuts (listed in the shortcuts
+  dialog), show short notices, and keep data in its own part of `localStorage`. Host `headers` are never passed to
+  request hooks; plugins read them with `api.host.getHeaders()` for their own calls. A plugin that fails to start or
+  to render is switched off on its own and shows the error in its panel; the explorer keeps working. The entry also
+  exports `stripCredentialHeaders`, `isCredentialHeader`, `ToolTip`, `UnStyledButton`, `vPortal` and the Vue 2/3
+  render helpers.
+
 ### Changed
 
 - Subscriptions: the response pane lists every payload, newest first, instead of showing only the last one. Each

@@ -9,6 +9,7 @@ import {
   formatError,
   formatResult,
   mergeIncrementalResult,
+  parseQuery,
   tryParseJsonObject,
   type Fetcher,
   type UnSubscribable,
@@ -17,6 +18,8 @@ import { byteLength, formatStreamLog, STREAM_EVENT_LIMIT, type StreamEvent } fro
 import { isAsyncIterable } from '../lib/iterator';
 import { useEditorStore } from './editor';
 import { useHistoryStore } from './history';
+import { usePluginStore } from './plugin';
+import type { ExplorerRequest } from '../types/plugin';
 
 function isObservable(value: unknown): value is Observable<ExecutionResult> {
   return (
@@ -30,6 +33,7 @@ function isObservable(value: unknown): value is Observable<ExecutionResult> {
 function executionStoreSetup() {
   const editor = useEditorStore();
   const history = useHistoryStore();
+  const plugins = usePluginStore();
   const isFetching = ref(false);
   const isSubscribed = ref(false);
   const operationName = ref<string | null>(null);
@@ -108,7 +112,57 @@ function executionStoreSetup() {
       return;
     }
 
-    const documentAST = editor.activeParsedQuery;
+    let documentAST = editor.activeParsedQuery;
+
+    // The selected name can be stale or missing: tab switches and history entries replace the query without the
+    // editor's change event. A name the document does not define falls back to its first operation, as the editor
+    // selects it; otherwise the fetcher cannot tell a subscription from a query and sends it over HTTP.
+    const requestedName = _operationName ?? operationName.value ?? editor.queryEditor?.operationName ?? undefined;
+    const pickOperationName = (doc: typeof documentAST, wanted: string | undefined) => {
+      const names = (doc?.definitions ?? []).flatMap(def =>
+        def.kind === Kind.OPERATION_DEFINITION ? [def.name?.value] : [],
+      );
+      return wanted && names.includes(wanted) ? wanted : names.length ? names[0] : wanted;
+    };
+    let opName = pickOperationName(documentAST, requestedName);
+
+    // History keeps the editor text (with {{placeholders}}, before plugin hooks), never credential headers.
+    history.addToHistory({
+      query,
+      variables: editor.variableEditor?.getValue(),
+      headers: editor.headerEditor?.getValue(),
+      operationName: opName,
+    });
+
+    setResponse('');
+    lastRun.value = null;
+
+    // Plugin hooks (EXP-16), in plugin order. A hook that throws stops the request and shows its message.
+    if (plugins.beforeRequest.length) {
+      let request: ExplorerRequest = { query, variables, headers, operationName: opName ?? null };
+      for (const hook of plugins.beforeRequest) {
+        try {
+          const changed = await hook.value({ ...request });
+          if (changed && typeof changed === 'object') request = { ...request, ...changed };
+        } catch (error) {
+          if (runId === queryIdCounter.value) {
+            setResponse(error instanceof Error ? error.message : String(error));
+            isFetching.value = false;
+          }
+          return;
+        }
+        if (runId !== queryIdCounter.value) return; // stopped while a hook ran
+      }
+      if (request.query !== query) {
+        query = String(request.query ?? '');
+        documentAST = parseQuery(query) || documentAST;
+      }
+      variables = request.variables ?? undefined;
+      headers = request.headers ?? undefined;
+      opName = pickOperationName(documentAST, request.operationName ?? undefined);
+    }
+    const requestInfo = { query, variables, operationName: opName ?? null };
+
     if (editor.externalFragments.size > 0 && documentAST) {
       const deps = getFragmentDependenciesForAST(documentAST, editor.externalFragments);
       if (deps.length > 0) {
@@ -116,29 +170,15 @@ function executionStoreSetup() {
       }
     }
 
-    setResponse('');
-    lastRun.value = null;
-
-    // The selected name can be stale or missing: tab switches and history entries replace the query without the
-    // editor's change event. A name the document does not define falls back to its first operation, as the editor
-    // selects it; otherwise the fetcher cannot tell a subscription from a query and sends it over HTTP.
-    const requestedName = _operationName ?? operationName.value ?? editor.queryEditor?.operationName ?? undefined;
-    const operationNames = (documentAST?.definitions ?? []).flatMap(def =>
-      def.kind === Kind.OPERATION_DEFINITION ? [def.name?.value] : [],
-    );
-    const opName =
-      requestedName && operationNames.includes(requestedName)
-        ? requestedName
-        : operationNames.length
-          ? operationNames[0]
-          : requestedName;
-
-    history.addToHistory({
-      query,
-      variables: editor.variableEditor?.getValue(),
-      headers: editor.headerEditor?.getValue(),
-      operationName: opName,
-    });
+    const notifyAfter = (payload: { result?: unknown; error?: string; stream: boolean }) => {
+      for (const hook of plugins.afterResponse) {
+        try {
+          hook.value({ ...requestInfo, ...payload, durationMs: now() - startedAt });
+        } catch (error) {
+          console.warn(`[vue-graphql-explorer] plugin "${hook.pluginId}" response hook failed:`, error);
+        }
+      }
+    };
 
     // ── Incremental result accumulator ────────────────────────────────────
     const fullResponse: ExecutionResult = {};
@@ -162,6 +202,7 @@ function executionStoreSetup() {
     // An error ends the run: a subscription keeps the payloads it already received.
     const showError = (error: unknown) => {
       const text = formatError(error);
+      notifyAfter({ error: text, stream: isSubscription || (lastRun.value?.events ?? 0) > 0 });
       if (isSubscription && streamTotal > 0) showStreamEvent(text);
       else setResponse(text);
     };
@@ -195,11 +236,13 @@ function executionStoreSetup() {
         const text = formatResult(fullResponse);
         setResponse(text);
         recordPayload(text);
+        notifyAfter({ result: fullResponse, stream: !!lastRun.value?.stream });
       } else {
         const text = formatResult(result);
         if (isSubscription) showStreamEvent(text);
         else setResponse(text);
         recordPayload(text);
+        notifyAfter({ result, stream: !!lastRun.value?.stream });
       }
     };
 
@@ -268,6 +311,7 @@ function executionStoreSetup() {
     } catch (error) {
       isFetching.value = false;
       setResponse(formatError(error));
+      notifyAfter({ error: formatError(error), stream: false });
       subscription.value = null;
       isSubscribed.value = false;
     }
