@@ -95,12 +95,6 @@ function reset() {
   border-color: hsl(var(--color-error));
 }
 
-.graphiql-container .graphiql-endpoint-note {
-  color: hsl(var(--color-warning));
-  font-size: var(--font-size-hint);
-  white-space: nowrap;
-}
-
 .graphiql-container .graphiql-endpoint button.graphiql-endpoint-reset {
   color: hsla(var(--color-neutral), var(--alpha-secondary));
   font-size: var(--font-size-hint);

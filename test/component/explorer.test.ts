@@ -267,7 +267,7 @@ describe('endpoint input (urlEditable)', () => {
     await typeUrl(wrapper, 'https://other.example/graphql');
     expect(lastCall().url).toBe('https://other.example/graphql');
     expect(lastCall().headers.Authorization).toBeUndefined();
-    expect(wrapper.find('.graphiql-endpoint-note').exists()).toBe(true);
+    expect(wrapper.find('.graphiql-endpoint-note').exists()).toBe(false); // no note since 0.3.0-beta.2
 
     await typeUrl(wrapper, 'https://api.example/v2/graphql');
     expect(lastCall().url).toBe('https://api.example/v2/graphql');
