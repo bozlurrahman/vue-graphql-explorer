@@ -16,6 +16,7 @@ import {
   type ExplorerCommand,
   type ExplorerPlugin,
   type ExplorerPluginApi,
+  type ExplorerToolbarItem,
   type PluginTab,
 } from '../types/plugin';
 
@@ -227,6 +228,16 @@ export function createPluginApi(pluginId: string): ExplorerPluginApi {
     ui: {
       addHeaderItem(component: Component) {
         return pluginStore.add('headerItems', { pluginId, value: markRaw(component) });
+      },
+      addToolbarItem(item: ExplorerToolbarItem) {
+        if (!item || typeof item.run !== 'function' || typeof item.icon !== 'string') {
+          warn(`plugin "${pluginId}" toolbar item "${item?.id}" needs an SVG icon string and a run function.`);
+          return () => {};
+        }
+        return pluginStore.add('toolbarItems', { pluginId, value: { ...item } });
+      },
+      get visiblePanel() {
+        return pluginStore.visiblePlugin?.id ?? null;
       },
       addCommand(command: ExplorerCommand) {
         const parsed = parseKeys(command?.keys);

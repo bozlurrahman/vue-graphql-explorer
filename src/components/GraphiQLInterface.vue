@@ -95,6 +95,26 @@ const apiFor = (pluginId: string) => pluginStore.apis[pluginId] ?? null;
 // The store unwraps the entry's types; the panel takes the entry as stored.
 const visibleEntry = computed(() => pluginStore.visiblePlugin as PanelEntry | null);
 
+// Plugin toolbar buttons (EXP-16), after the Execute button. `visible()` may read reactive plugin API values.
+const visibleToolbarItems = computed(() =>
+  pluginStore.toolbarItems.flatMap(({ pluginId, value }) => {
+    let shown: boolean;
+    try {
+      shown = value.visible ? !!value.visible() : true;
+    } catch {
+      shown = false;
+    }
+    return shown ? [{ key: `${pluginId}:${value.id}`, title: value.title, icon: value.icon, run: value.run }] : [];
+  }),
+);
+const runToolbarItem = (item: { run: () => void }) => {
+  try {
+    item.run();
+  } catch (error) {
+    pluginStore.notify(error instanceof Error ? error.message : String(error), 'error');
+  }
+};
+
 // Plugin commands (EXP-16) work anywhere in the explorer, editors included.
 const onKeyDown = (event: KeyboardEvent) => {
   const command = pluginStore.commands.find(c => matchesKeys(event, c.parsed));
@@ -245,6 +265,17 @@ const toggleEditorTools = () => {
                   />
                   <div class="graphiql-toolbar" role="toolbar" aria-label="Editor Commands">
                     <ExecuteButton />
+                    <ToolTip v-for="item in visibleToolbarItems" :key="item.key" :label="item.title">
+                      <UnStyledButton
+                        type="button"
+                        class="graphiql-toolbar-button"
+                        :aria-label="item.title"
+                        @click="runToolbarItem(item)"
+                      >
+                        <!-- eslint-disable-next-line vue/no-v-html -- static SVG icon from the host's own plugin -->
+                        <span class="graphiql-toolbar-icon" aria-hidden="true" v-html="item.icon" />
+                      </UnStyledButton>
+                    </ToolTip>
                     <ToolTip label="Prettify (Ctrl+Shift+P)">
                       <UnStyledButton
                         type="button"

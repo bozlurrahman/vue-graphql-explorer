@@ -9,6 +9,7 @@ export type {
   ExplorerPluginApi,
   ExplorerRequest,
   ExplorerResponse,
+  ExplorerToolbarItem,
   ExplorerTreeItem,
   OpenTabOptions,
   PluginTab,

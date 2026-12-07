@@ -226,7 +226,7 @@ The `api` (also passed to the panel as the `api` prop):
 |---|---|
 | `api.tabs` | `list` and `active` (reactive, read-only snapshots), `open(values, { meta, focusExisting })`, `update(id, values)`, `focus(id)`, `setBadge(id, text)`, `onChange(fn)`. `meta` is the plugin's own data for a tab, stored with the tabs. |
 | `api.requests` | `onBeforeRequest(fn)`: gets `{ query, variables, headers, operationName }` from the editors and may return changed values; throwing stops the request and shows the message. `onAfterResponse(fn)`: result or error, duration, `stream`. Hooks run in plugin order. Host `headers` are added after the hooks and never passed to them. |
-| `api.ui` | `addHeaderItem(component)` (next to the tabs, gets `api`), `addCommand({ id, title, keys, run })` (needs Ctrl or Alt; listed in the shortcuts dialog), `openPanel(id)`, `notify(text, 'info' \| 'error')`. |
+| `api.ui` | `addToolbarItem({ id, title, icon, run, visible })` (editor toolbar, after the Execute button), `visiblePanel` (id of the open panel), `addHeaderItem(component)` (next to the tabs, gets `api`), `addCommand({ id, title, keys, run })` (needs Ctrl or Alt; listed in the shortcuts dialog), `openPanel(id)`, `notify(text, 'info' \| 'error')`. |
 | `api.storage` | `get`, `set`, `remove` in `localStorage` under `<storageKey>:plugin:<id>:`. |
 | `api.host` | `getHeaders()` (the host `headers` prop, for the plugin's own HTTP calls), `url`, `endpoint`, `schema`. |
 

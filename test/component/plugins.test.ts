@@ -334,6 +334,42 @@ describe(`plugin API on Vue ${vueMajor}`, () => {
     expect(wrapper.find('button[aria-label="Test plugin"]').exists()).toBe(false); // no panel, no button
   });
 
+  it('adds toolbar buttons after the Execute button, shown while visible() is true', async () => {
+    const run = vi.fn();
+    const { plugin, box } = capture({
+      panel: TabsPanel,
+      setup(api) {
+        box.api = api;
+        api.ui.addToolbarItem({
+          id: 'save',
+          title: 'Save request',
+          icon: '<svg viewBox="0 0 1 1"></svg>',
+          run,
+          visible: () => api.ui.visiblePanel === 'test',
+        });
+      },
+    });
+    const { wrapper } = await mountWith({ plugins: [plugin] });
+    const button = () => wrapper.find('.graphiql-toolbar button[aria-label="Save request"]');
+    expect(box.api!.ui.visiblePanel).toBeNull();
+    expect(button().exists()).toBe(false);
+
+    box.api!.ui.openPanel();
+    await settle();
+    expect(box.api!.ui.visiblePanel).toBe('test');
+    expect(button().exists()).toBe(true);
+    // Right after the Execute button.
+    const toolbar = wrapper.find('.graphiql-toolbar').element;
+    const order = Array.from(toolbar.querySelectorAll('button')).map(b => b.getAttribute('aria-label') ?? b.className);
+    expect(order.indexOf('Save request')).toBe(order.findIndex(x => /execute-btn/.test(x)) + 1);
+    await button().trigger('click');
+    expect(run).toHaveBeenCalledTimes(1);
+
+    box.api!.ui.openPanel(null);
+    await settle();
+    expect(button().exists()).toBe(false);
+  });
+
   it('history loads an entry into the active tab through the API', async () => {
     const { wrapper } = await mountWith({ defaultQuery: 'query Tags { tags { label } }' });
     await wrapper.find('.execute-btn').trigger('click');

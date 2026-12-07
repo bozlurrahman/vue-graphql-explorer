@@ -6,6 +6,12 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- Plugin API: `api.ui.addToolbarItem({ id, title, icon, run, visible })` adds a button to the editor toolbar, right
+  after the Execute button, drawn like the Prettify and Copy buttons. `visible()` decides when it shows.
+  `api.ui.visiblePanel` is the id of the open sidebar panel (reactive). Still plugin API version 1.
+
 ## [0.3.0-beta.1] - 2026-12-07
 
 ### Added

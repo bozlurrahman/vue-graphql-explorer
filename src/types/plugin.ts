@@ -95,6 +95,19 @@ export interface ExplorerCommand {
   run: () => void;
 }
 
+/** A button in the editor toolbar, after the Execute button, drawn like the Prettify and Copy buttons. */
+export interface ExplorerToolbarItem {
+  /** Unique within the plugin. */
+  id: string;
+  /** Tooltip and accessible name. */
+  title: string;
+  /** SVG markup (trusted, static). */
+  icon: string;
+  run: () => void;
+  /** Shown only while this returns true. Reactive: may read `api.ui.visiblePanel`, `api.tabs.active`, ... */
+  visible?: () => boolean;
+}
+
 /** One item of `ExplorerTree`. */
 export interface ExplorerTreeItem {
   id: string;
@@ -133,8 +146,12 @@ export interface ExplorerPluginApi {
   ui: {
     /** A component in the session header, next to the tabs. Receives the `api` prop. */
     addHeaderItem(component: Component): () => void;
+    /** A button in the editor toolbar, after the Execute button. */
+    addToolbarItem(item: ExplorerToolbarItem): () => void;
     /** A keyboard shortcut that works anywhere in the explorer, listed in the shortcuts dialog. */
     addCommand(command: ExplorerCommand): () => void;
+    /** Id of the open sidebar panel, or null. Reactive. */
+    readonly visiblePanel: string | null;
     /** Shows a plugin's panel (`null` closes the panel). Default: this plugin. */
     openPanel(id?: string | null): void;
     /** A short message in the corner of the explorer. */

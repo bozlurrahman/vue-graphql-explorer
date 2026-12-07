@@ -3,7 +3,13 @@
 import { defineExplorerStore, type ExplorerStore } from './registry';
 import { markRaw, ref, shallowRef, type Component } from 'vue-demi';
 import type { GraphiQLPlugin } from '../lib/explorer';
-import type { AfterResponseHook, BeforeRequestHook, ExplorerCommand, ExplorerPluginApi } from '../types/plugin';
+import type {
+  AfterResponseHook,
+  BeforeRequestHook,
+  ExplorerCommand,
+  ExplorerPluginApi,
+  ExplorerToolbarItem,
+} from '../types/plugin';
 
 /** One sidebar button and its panel. Built-in panels have no `api`. */
 export interface PanelEntry extends GraphiQLPlugin {
@@ -43,6 +49,7 @@ function pluginStoreSetup() {
   const beforeRequest = shallowRef<Registered<BeforeRequestHook>[]>([]);
   const afterResponse = shallowRef<Registered<AfterResponseHook>[]>([]);
   const headerItems = shallowRef<Registered<Component>[]>([]);
+  const toolbarItems = shallowRef<Registered<ExplorerToolbarItem>[]>([]);
   const commands = shallowRef<RegisteredCommand[]>([]);
   const notices = ref<Notice[]>([]);
   // Every accepted host plugin's API by id (also plugins without a panel). Raw: never observed.
@@ -74,7 +81,7 @@ function pluginStoreSetup() {
     if (entry) entry.error = error;
   }
 
-  const lists = { beforeRequest, afterResponse, headerItems };
+  const lists = { beforeRequest, afterResponse, headerItems, toolbarItems };
 
   /** Adds an item to one of the plugin lists and returns a function that removes it again. */
   function add<K extends keyof typeof lists>(name: K, item: (typeof lists)[K]['value'][number]): () => void {
@@ -97,6 +104,7 @@ function pluginStoreSetup() {
     beforeRequest.value = beforeRequest.value.filter(x => x.pluginId !== pluginId);
     afterResponse.value = afterResponse.value.filter(x => x.pluginId !== pluginId);
     headerItems.value = headerItems.value.filter(x => x.pluginId !== pluginId);
+    toolbarItems.value = toolbarItems.value.filter(x => x.pluginId !== pluginId);
     commands.value = commands.value.filter(x => x.pluginId !== pluginId);
   }
 
@@ -116,6 +124,7 @@ function pluginStoreSetup() {
     beforeRequest,
     afterResponse,
     headerItems,
+    toolbarItems,
     commands,
     notices,
     apis,
