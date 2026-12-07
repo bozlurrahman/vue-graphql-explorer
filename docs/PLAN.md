@@ -322,7 +322,7 @@ How one source serves Vue 2 and Vue 3:
     - README "Writing a plugin" with the API table and the collections plugin as the official example.
     - Checked: tests on Vue 3 and Vue 2.7 (`test/component/building-blocks.test.ts`, history case in
       `plugins.test.ts`), build, SSR (Vue 2.7), `pack:check`.
-    - Left: release `0.3.0-beta.1` (dist-tag `next`) so COL-03 can start.
+    - Committed as `a1e0961`. Release `0.3.0-beta.1` (dist-tag `next`) tagged 2026-12-07 so COL-03 can start.
 - [ ] **EXP-17 Collections plugin (like Postman).** Planned 2026-12-06. Depends on EXP-16. Moved on 2026-12-07 to
   its own repository, `/var/www/html/bysl/vue-graphql-explorer-collections` (npm `vue-graphql-explorer-collections`,
   GitHub `bozlurrahman/vue-graphql-explorer-collections`). Full plan and status there: `docs/PLAN.md`, items COL-01
@@ -494,5 +494,5 @@ Then update the status table below.
 | EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
 | EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable` | done 2026-11-25 |
 | EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media` | done 2026-12-06 |
-| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it | in progress: API version 1, History panel on it, dialog and tree list, README done 2026-12-07; left: release `0.3.0-beta.1` |
+| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it | API version 1, History panel on it, dialog and tree list, README done 2026-12-07; `0.3.0-beta.1` tagged 2026-12-07 (dist-tag `next`); 0.3.0 after the collections plugin has used it (COL-03) |
 | EXP-17 | Collections plugin: collections, folders, environments, import; server stores SQLite / SQL / MongoDB | planned 2026-12-06; own repository `vue-graphql-explorer-collections` since 2026-12-07 (COL-01 to COL-10 there) |

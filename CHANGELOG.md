@@ -6,6 +6,8 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.3.0-beta.1] - 2026-12-07
+
 ### Added
 
 - Plugin API (version 1). New prop `plugins` and new entry `vue-graphql-explorer/plugin` (also `/vue2/plugin` and
@@ -175,7 +177,8 @@ First public release.
 - Importing the package and server-side rendering do not touch `window`, `document` or `localStorage`. When the
   browser blocks storage, the explorer keeps its state in memory.
 
-[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.1...HEAD
+[0.3.0-beta.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.2.0...v0.3.0-beta.1
 [0.2.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/bozlurrahman/vue-graphql-explorer/releases/tag/v0.1.0
