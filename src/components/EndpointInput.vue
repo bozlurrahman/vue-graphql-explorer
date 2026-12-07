@@ -50,7 +50,6 @@ function reset() {
       "
       @blur="apply"
     />
-    <span v-if="endpoint.isForeignOrigin" class="graphiql-endpoint-note">Host headers not sent</span>
     <UnStyledButton
       v-if="endpoint.url !== options.url"
       type="button"
