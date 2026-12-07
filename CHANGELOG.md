@@ -6,11 +6,18 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.3.0-beta.2] - 2026-12-07
+
 ### Added
 
 - Plugin API: `api.ui.addToolbarItem({ id, title, icon, run, visible })` adds a button to the editor toolbar, right
   after the Execute button, drawn like the Prettify and Copy buttons. `visible()` decides when it shows.
   `api.ui.visiblePanel` is the id of the open sidebar panel (reactive). Still plugin API version 1.
+
+### Changed
+
+- Endpoint input: no "Host headers not sent" note next to a URL of another origin. The behaviour is unchanged: host
+  `headers` still go only to the `url` prop's origin.
 
 ## [0.3.0-beta.1] - 2026-12-07
 
@@ -183,7 +190,8 @@ First public release.
 - Importing the package and server-side rendering do not touch `window`, `document` or `localStorage`. When the
   browser blocks storage, the explorer keeps its state in memory.
 
-[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.1...HEAD
+[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.2...HEAD
+[0.3.0-beta.2]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.1...v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.2.0...v0.3.0-beta.1
 [0.2.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.0...v0.1.1
