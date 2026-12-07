@@ -15,8 +15,9 @@ contain breaking changes; they are listed under **Breaking**.
   dialog), show short notices, and keep data in its own part of `localStorage`. Host `headers` are never passed to
   request hooks; plugins read them with `api.host.getHeaders()` for their own calls. A plugin that fails to start or
   to render is switched off on its own and shows the error in its panel; the explorer keeps working. The entry also
-  exports `stripCredentialHeaders`, `isCredentialHeader`, `ToolTip`, `UnStyledButton`, `vPortal` and the Vue 2/3
-  render helpers.
+  exports `stripCredentialHeaders`, `isCredentialHeader`, `ExplorerDialog`, `ExplorerTree` (keyboard-friendly tree
+  list), `ToolTip`, `UnStyledButton`, some icons, `vPortal` and the Vue 2/3 render helpers. README section "Writing a
+  plugin".
 
 ### Changed
 
@@ -26,6 +27,8 @@ contain breaking changes; they are listed under **Breaking**.
 
 ### Fixed
 
+- History: a click on an entry put its text into the editors but left the tab unchanged, so the tab kept the old
+  title and a tab switch brought the old query back. The entry now updates the active tab (through the plugin API).
 - Editor completion: the suggestion names were drawn in the editor's dark text colour on the dark popup, so they
   were nearly invisible. They now use the popup's text colour.
 - Subscriptions to an endpoint with a trailing slash (`https://api.example.com/graphql/`) never connected: the

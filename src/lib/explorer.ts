@@ -730,21 +730,21 @@ export type Fetcher = (params: FetcherParams, opts?: FetcherOpts) => Promise<Fet
 
 export type VariableToType = { [variable: string]: GraphQLInputType };
 
-export const DOC_EXPLORER_PLUGIN = markRaw({
+export const DOC_EXPLORER_PLUGIN: GraphiQLPlugin = markRaw({
   id: 'documentation',
   title: 'Documentation',
   icon: docsIcon,
   content: Documentation,
 });
 
-export const HISTORY_PLUGIN = markRaw({
+export const HISTORY_PLUGIN: GraphiQLPlugin = markRaw({
   id: 'history',
   title: 'History',
   icon: historyIcon,
   content: History,
 });
 
-export const EXPLORER_PLUGIN = markRaw({
+export const EXPLORER_PLUGIN: GraphiQLPlugin = markRaw({
   id: 'explorer',
   title: 'Explorer',
   icon: `<svg stroke-width="1.5" viewBox="0 0 24 24" stroke="currentColor" fill="none"><path d="M18 6H20M22 6H20M20 6V4M20 6V8"></path><path d="M21 20H2C2 20 2 19 2 19V11H21C21 11 22 11 22 11V19C22 19 21 20 21 20Z"></path><path d="M2 11V4C2 4 2 4 2 4H8C8 4 9 4 9 4L12 6C12 6 12 7 12 7H14"></path></svg>`,

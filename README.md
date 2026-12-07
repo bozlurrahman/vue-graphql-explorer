@@ -186,6 +186,63 @@ Changing `url`, `headers` or `fetcher`, or applying a typed endpoint, refetches 
  Types: `GraphqlExplorerProps`, `Fetcher`,
 `HeadersOption`, `WsProtocol` are exported.
 
+## Writing a plugin
+
+A plugin adds a sidebar panel, header items or keyboard shortcuts, works with tabs, and can change requests before
+they are sent. Plugins import only from `vue-graphql-explorer/plugin` (plugin API version 1), so they keep working
+when the explorer's internals change. The official example is
+[`vue-graphql-explorer-collections`](https://github.com/bozlurrahman/vue-graphql-explorer-collections): saved
+requests, folders and environments.
+
+```ts
+// last-status.ts
+import { defineComponent, h, ref } from 'vue';
+import { defineExplorerPlugin } from 'vue-graphql-explorer/plugin';
+
+const last = ref('');
+
+export const lastStatusPlugin = defineExplorerPlugin({
+  id: 'last-status',               // unique; namespaces storage, tab meta and commands
+  title: 'Last status',            // sidebar tooltip
+  apiVersion: 1,
+  icon: '<svg viewBox="0 0 24 24">...</svg>', // trusted static SVG, or a component
+  panel: defineComponent({ render: () => h('p', last.value || 'Run a query.') }), // gets the `api` prop
+  setup(api) {
+    api.ui.addCommand({ id: 'clear', title: 'Clear status', keys: 'Ctrl+Alt+L', run: () => (last.value = '') });
+    return api.requests.onAfterResponse(r => {
+      last.value = `${r.operationName ?? 'anonymous'}: ${r.error ?? 'ok'} in ${Math.round(r.durationMs)} ms`;
+    }); // a returned function runs when the explorer unmounts
+  },
+});
+```
+
+```vue
+<GraphqlExplorer url="/graphql" :plugins="[lastStatusPlugin]" />
+```
+
+The `api` (also passed to the panel as the `api` prop):
+
+| Part | What it gives |
+|---|---|
+| `api.tabs` | `list` and `active` (reactive, read-only snapshots), `open(values, { meta, focusExisting })`, `update(id, values)`, `focus(id)`, `setBadge(id, text)`, `onChange(fn)`. `meta` is the plugin's own data for a tab, stored with the tabs. |
+| `api.requests` | `onBeforeRequest(fn)`: gets `{ query, variables, headers, operationName }` from the editors and may return changed values; throwing stops the request and shows the message. `onAfterResponse(fn)`: result or error, duration, `stream`. Hooks run in plugin order. Host `headers` are added after the hooks and never passed to them. |
+| `api.ui` | `addHeaderItem(component)` (next to the tabs, gets `api`), `addCommand({ id, title, keys, run })` (needs Ctrl or Alt; listed in the shortcuts dialog), `openPanel(id)`, `notify(text, 'info' \| 'error')`. |
+| `api.storage` | `get`, `set`, `remove` in `localStorage` under `<storageKey>:plugin:<id>:`. |
+| `api.host` | `getHeaders()` (the host `headers` prop, for the plugin's own HTTP calls), `url`, `endpoint`, `schema`. |
+
+Rules the explorer applies:
+
+- A plugin with another `apiVersion` or an `id` already in use is skipped with a console warning.
+- A plugin whose `setup` throws, or whose panel fails to render, is switched off on its own and shows the error in its
+  panel. The explorer keeps working.
+- Plugins never see credential headers from the host. Before saving request headers anywhere, remove credentials
+  with `stripCredentialHeaders` from the plugin entry.
+
+The plugin entry also exports building blocks that work in Vue 2.7 and Vue 3 and use the explorer's theme:
+`ExplorerDialog`, `ExplorerTree`, `ToolTip`, `UnStyledButton`, icons, `vPortal`, and `hWithProps` / `hWithHtml`
+(render helpers that hide the Vue 2 / Vue 3 `h()` difference). A plugin package with `.vue` files builds once per Vue
+version, like this package; see its `vite.config.ts`.
+
 ## Contributing
 
 Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to:

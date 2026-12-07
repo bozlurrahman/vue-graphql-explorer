@@ -334,6 +334,26 @@ describe(`plugin API on Vue ${vueMajor}`, () => {
     expect(wrapper.find('button[aria-label="Test plugin"]').exists()).toBe(false); // no panel, no button
   });
 
+  it('history loads an entry into the active tab through the API', async () => {
+    const { wrapper } = await mountWith({ defaultQuery: 'query Tags { tags { label } }' });
+    await wrapper.find('.execute-btn').trigger('click');
+    await settle();
+
+    const query = wrapper.find('.graphiql-query-editor textarea').element as unknown as HTMLTextAreaElement;
+    query.value = 'query Other { tags { label } }';
+    query.dispatchEvent(new Event('input'));
+    await settle();
+    expect(wrapper.find('.graphiql-tab-active').text()).toContain('Other');
+
+    await wrapper.find('button[aria-label="History"]').trigger('click');
+    await settle();
+    await wrapper.find('.graphiql-history-item-label').trigger('click');
+    await settle();
+    expect(query.value).toBe('query Tags { tags { label } }');
+    // Tab state follows (the old code set only the editor text, so the title kept "Other").
+    expect(wrapper.find('.graphiql-tab-active').text()).toContain('Tags');
+  });
+
   it('calls the dispose function on unmount', async () => {
     const dispose = vi.fn();
     const { plugin } = capture({ setup: () => dispose });

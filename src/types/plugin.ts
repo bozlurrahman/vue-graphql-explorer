@@ -95,6 +95,16 @@ export interface ExplorerCommand {
   run: () => void;
 }
 
+/** One item of `ExplorerTree`. */
+export interface ExplorerTreeItem {
+  id: string;
+  label: string;
+  /** Present (even empty) for items that can open, such as folders. */
+  children?: ExplorerTreeItem[];
+  /** Small text after the label (for example a count). */
+  hint?: string;
+}
+
 export interface ExplorerPluginApi {
   readonly apiVersion: 1;
   /** The plugin's own id. */

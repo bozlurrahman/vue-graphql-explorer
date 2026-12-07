@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => {
         cssFileName: 'style',
       },
       // Chunks shared by the two entries keep stable names (no hash): the package version already identifies them.
-      rollupOptions: { external, output: { chunkFileNames: '[name].js' } },
+      rollupOptions: { external, output: { chunkFileNames: 'shared-[name].js' } },
     },
   };
 });

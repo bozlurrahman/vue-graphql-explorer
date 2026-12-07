@@ -9,6 +9,7 @@ export type {
   ExplorerPluginApi,
   ExplorerRequest,
   ExplorerResponse,
+  ExplorerTreeItem,
   OpenTabOptions,
   PluginTab,
   TabValues,
@@ -21,3 +22,15 @@ export { hWithHtml, hWithProps } from './lib/h';
 export { vPortal } from './directives/portal';
 export { default as ToolTip } from './components/ToolTip.vue';
 export { default as UnStyledButton } from './components/UnStyledButton.vue';
+export { default as ExplorerDialog } from './components/plugin/ExplorerDialog.vue';
+export { default as ExplorerTree } from './components/plugin/ExplorerTree.vue';
+export {
+  CloseIcon,
+  CopyIcon,
+  PenIcon,
+  PlayIcon,
+  PlusIcon,
+  StarFilledIcon,
+  StarIcon,
+  TrashIcon,
+} from './components/icons';

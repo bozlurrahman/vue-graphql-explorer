@@ -71,7 +71,13 @@ function isPlugin(value: unknown): value is ExplorerPlugin {
 export function installPlugins(hostPlugins: readonly ExplorerPlugin[] | undefined): void {
   const registry = useExplorerRegistry();
   const pluginStore = usePluginStore();
-  const entries: PanelEntry[] = BUILT_IN.map(p => ({ ...p, api: null, error: null }));
+  // History's panel uses the plugin API for tabs (EXP-16 dogfood); its recording and storage stay in the history
+  // store, so stored history keeps its keys and the editor text with {{placeholders}}.
+  const entries: PanelEntry[] = BUILT_IN.map(p => ({
+    ...p,
+    api: p.id === HISTORY_PLUGIN.id ? registry.scope.run(() => createPluginApi(p.id))! : null,
+    error: null,
+  }));
   const accepted: { plugin: ExplorerPlugin; api: ExplorerPluginApi }[] = [];
 
   for (const plugin of hostPlugins ?? []) {

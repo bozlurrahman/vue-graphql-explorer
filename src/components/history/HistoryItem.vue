@@ -56,15 +56,16 @@ import { formatQuery } from '../../lib/explorer';
 import type { QueryStoreItem } from '../../stores/history';
 import { CloseIcon, PenIcon, StarFilledIcon, StarIcon, TrashIcon } from '../icons';
 import UnStyledButton from '../UnStyledButton.vue';
-import { useEditorStore } from '../../stores/editor';
+import type { ExplorerPluginApi } from '../../types/plugin';
 import { useHistoryStore } from '../../stores/history';
 
-const props = defineProps<{
+interface Props {
   item: QueryStoreItem & { index?: number };
-}>();
+  api: ExplorerPluginApi;
+}
+const props = defineProps<Props>();
 
 const { editLabel, toggleFavorite, deleteFromHistory, setActive } = useHistoryStore();
-const { headerEditor, queryEditor, variableEditor } = useEditorStore();
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const isEditable = ref(false);
@@ -98,10 +99,17 @@ function handleEditLabel() {
 }
 
 function handleHistoryItemClick() {
-  const { query, variables, headers } = props.item;
-  queryEditor?.setValue(query ?? '');
-  variableEditor?.setValue(variables ?? '');
-  headerEditor?.setValue(headers ?? '');
+  // Through the plugin API: the active tab's state, title and editors change together.
+  const { query, variables, headers, operationName } = props.item;
+  const active = props.api.tabs.active;
+  if (active) {
+    props.api.tabs.update(active.id, {
+      query: query ?? '',
+      variables: variables ?? '',
+      headers: headers ?? '',
+      operationName: operationName ?? null,
+    });
+  }
   setActive(props.item);
 }
 

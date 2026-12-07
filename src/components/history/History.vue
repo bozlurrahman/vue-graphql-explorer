@@ -19,14 +19,14 @@
       <template v-if="favorites.length">
         <h3 class="graphiql-history-section">Favorites</h3>
         <ul class="graphiql-history-items">
-          <HistoryItem v-for="item in favorites" :key="item.index" :item="item" />
+          <HistoryItem v-for="item in favorites" :key="item.index" :item="item" :api="api" />
         </ul>
       </template>
 
       <template v-if="items.length">
         <h3 v-if="favorites.length" class="graphiql-history-section">Recent</h3>
         <ul class="graphiql-history-items">
-          <HistoryItem v-for="item in items" :key="item.index" :item="item" />
+          <HistoryItem v-for="item in items" :key="item.index" :item="item" :api="api" />
         </ul>
       </template>
     </div>
@@ -38,6 +38,13 @@ import { computed, ref, watch } from 'vue-demi';
 import HistoryItem from './HistoryItem.vue';
 import UnStyledButton from '../UnStyledButton.vue';
 import { useHistoryStore } from '../../stores/history';
+import type { ExplorerPluginApi } from '../../types/plugin';
+
+interface Props {
+  /** Plugin API (EXP-16): history loads entries into the active tab through it. */
+  api: ExplorerPluginApi;
+}
+defineProps<Props>();
 
 const { items: all, deleteFromHistory } = useHistoryStore();
 

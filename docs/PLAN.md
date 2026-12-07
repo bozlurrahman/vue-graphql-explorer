@@ -311,8 +311,18 @@ How one source serves Vue 2 and Vue 3:
       errors, header items, commands, notices, dispose), build, SSR (Vue 2.7), `pack:check`. Example plugin
       `responseSizePlugin.ts` in both playgrounds (header item, panel, Ctrl+Alt+L command, notice), checked in
       headless Chrome on Vue 3 and Vue 2.7: no console warnings or errors.
-    - Left: History on the API (dogfood); dialog and tree list building blocks; README "Writing a plugin"; release
-      `0.3.0-beta.1` (dist-tag `next`) so COL-03 can start.
+    - Committed as `5850135`.
+  - **Progress 2026-12-07, second part:**
+    - History on the API, limited: the History panel gets an `api` and loads entries with `api.tabs.update` (this
+      also fixes the tab keeping its old title and query). Recording and storage stay in the history store: moving
+      them to `api.storage` would change the stored keys, and `onBeforeRequest` sees parsed variables, not the
+      editor text with `{{placeholders}}` that history keeps.
+    - Building blocks `ExplorerDialog` (portalled, Escape and overlay close, focus in and back) and `ExplorerTree`
+      (flat rows with depth, no recursive component; Up/Down/Left/Right/Enter; `actions` slot per row); icons.
+    - README "Writing a plugin" with the API table and the collections plugin as the official example.
+    - Checked: tests on Vue 3 and Vue 2.7 (`test/component/building-blocks.test.ts`, history case in
+      `plugins.test.ts`), build, SSR (Vue 2.7), `pack:check`.
+    - Left: release `0.3.0-beta.1` (dist-tag `next`) so COL-03 can start.
 - [ ] **EXP-17 Collections plugin (like Postman).** Planned 2026-12-06. Depends on EXP-16. Moved on 2026-12-07 to
   its own repository, `/var/www/html/bysl/vue-graphql-explorer-collections` (npm `vue-graphql-explorer-collections`,
   GitHub `bozlurrahman/vue-graphql-explorer-collections`). Full plan and status there: `docs/PLAN.md`, items COL-01
@@ -484,5 +494,5 @@ Then update the status table below.
 | EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
 | EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable` | done 2026-11-25 |
 | EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media` | done 2026-12-06 |
-| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it | in progress: API version 1 built and tested 2026-12-07 (not committed); left: History on it, dialog and tree list, README, `0.3.0-beta.1` |
+| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it | in progress: API version 1, History panel on it, dialog and tree list, README done 2026-12-07; left: release `0.3.0-beta.1` |
 | EXP-17 | Collections plugin: collections, folders, environments, import; server stores SQLite / SQL / MongoDB | planned 2026-12-06; own repository `vue-graphql-explorer-collections` since 2026-12-07 (COL-01 to COL-10 there) |
