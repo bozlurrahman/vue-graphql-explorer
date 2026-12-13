@@ -14,6 +14,8 @@ const label = (row: Row) =>
 // h(tag, { class }, children) means the same in Vue 2 and Vue 3.
 const HeaderItem = defineComponent({
   name: 'ResponseSizeHeaderItem',
+  // Header items get the plugin `api`; declared so it does not land on the <span> as an attribute.
+  props: { api: { type: Object, default: null } },
   render: () => h('span', { class: 'response-size-last' }, rows.value[0] ? `Last: ${label(rows.value[0])}` : ''),
 });
 

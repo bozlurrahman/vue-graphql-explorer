@@ -228,7 +228,7 @@
   color: var(--se-fg);
 }
 
-/* ── Syntax token colours (Catppuccin Mocha palette) ────────── */
+/* ── Syntax token colours (JSON keys, strings, numbers follow the explorer theme, light and dark) ── */
 .se-keyword {
   color: #1847bb;
   font-weight: 600;
@@ -246,18 +246,18 @@
   color: #a6e3a1;
 } /* green  */
 .se-string {
-  color: #a6e3a1;
-} /* green  */
+  color: hsl(var(--color-warning, 36, 100%, 41%));
+} /* theme warning (amber), as GraphiQL */
 .se-number {
-  color: #fab387;
-} /* peach  */
+  color: hsl(var(--color-success, 158, 60%, 42%));
+} /* theme success (green), as GraphiQL */
 .se-comment {
   color: #585b70;
   font-style: italic;
 } /* overlay */
 .se-key {
-  color: #89b4fa;
-} /* blue   */
+  color: hsl(var(--color-info, 208, 100%, 46%));
+} /* theme info (blue), as GraphiQL */
 
 /* ── Light theme (add .se-light to .se-root parent or body) ─── */
 .se-light {

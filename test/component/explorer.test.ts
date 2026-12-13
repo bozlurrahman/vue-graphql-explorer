@@ -314,6 +314,59 @@ describe('untrusted schema text', () => {
   });
 });
 
+describe('history panel and dialogs', () => {
+  it('updates the history panel while it is open', async () => {
+    const wrapper = await mountWith({
+      url: '/graphql',
+      fetcher: mockFetcher(),
+      defaultQuery: 'query First { tags { label } }',
+    });
+    await wrapper.find('.execute-btn').trigger('click');
+    await settle();
+    await wrapper.find('button[aria-label="History"]').trigger('click');
+    await settle();
+    const labels = () =>
+      Array.from(wrapper.element.querySelectorAll('.graphiql-history-item-label')).map(l => l.textContent?.trim());
+    expect(labels()).toEqual(['First']);
+
+    await wrapper.find('button[aria-label="Add favorite"]').trigger('click');
+    await settle();
+    expect(wrapper.find('button[aria-label="Remove favorite"]').exists()).toBe(true);
+
+    await wrapper.find('button[aria-label="Delete from history"]').trigger('click');
+    await settle();
+    expect(labels()).toEqual([]);
+  });
+
+  it('closes the Settings and Shortcuts dialogs with Escape', async () => {
+    const wrapper = await mountWith({ url: '/graphql', fetcher: mockFetcher(), defaultQuery: '{ tags { label } }' });
+    for (const [button, label] of [
+      ['Open settings dialog', 'Settings'],
+      ['Open keyboard shortcuts', 'Keyboard shortcuts'],
+    ]) {
+      await wrapper.find(`button[aria-label="${button}"]`).trigger('click');
+      await settle();
+      expect(document.querySelector(`.graphiql-dialog[aria-label="${label}"]`)).not.toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+      expect(document.querySelector(`.graphiql-dialog[aria-label="${label}"]`)).toBeNull();
+    }
+  });
+
+  it('shows a fetch error without a stack trace', async () => {
+    const fetcher = vi.fn(async (params: FetcherParams) => {
+      if (params.operationName === 'IntrospectionQuery') return { data: introspectionFromSchema(schema) };
+      throw new TypeError('Failed to fetch');
+    });
+    const wrapper = await mountWith({ url: '/graphql', fetcher, defaultQuery: 'query Tags { tags { label } }' });
+    await wrapper.find('.execute-btn').trigger('click');
+    await settle();
+    const response = (wrapper.find('.graphiql-response textarea').element as unknown as HTMLTextAreaElement).value;
+    expect(response).toContain('Failed to fetch');
+    expect(response).not.toContain('stack');
+  });
+});
+
 // Guards the per-version config: this run really uses the Vue major its adapter claims.
 it('runs on the expected Vue version', () => {
   expect(version.startsWith(`${vueMajor}.`)).toBe(true);

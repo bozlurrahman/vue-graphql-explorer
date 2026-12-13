@@ -7,7 +7,8 @@ import { useEditorStore } from '../stores/editor';
 import { useSchemaStore } from '../stores/schema';
 
 // ── Stores ───────────────────────────────────────────────────────────────────
-const { fetchError, validationErrors } = useSchemaStore();
+// Not destructured: the store is reactive, and destructured values would never change.
+const schemaStore = useSchemaStore();
 const editorStore = useEditorStore();
 const { initialResponse, setResponseEditor } = editorStore;
 
@@ -29,7 +30,7 @@ watch(
 );
 
 // ── Reflect schema errors into the response pane ─────────────────────────────
-watch([editor, () => fetchError, () => validationErrors], ([inst, err, valErrors]) => {
+watch([editor, () => schemaStore.fetchError, () => schemaStore.validationErrors], ([inst, err, valErrors]) => {
   if (!inst) return;
   if (err) {
     inst.setValue(err);

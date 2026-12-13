@@ -46,10 +46,11 @@ interface Props {
 }
 defineProps<Props>();
 
-const { items: all, deleteFromHistory } = useHistoryStore();
+// Not destructured: the store is reactive, and a destructured `items` would be a copy that never updates.
+const historyStore = useHistoryStore();
 
 const items = computed(() => {
-  const reversed = all
+  const reversed = historyStore.items
     .slice()
     .map((item, i) => ({ ...item, index: i }))
     .reverse();
@@ -58,7 +59,7 @@ const items = computed(() => {
 });
 
 const favorites = computed(() =>
-  all
+  historyStore.items
     .slice()
     .map((item, i) => ({ ...item, index: i }))
     .reverse()
@@ -78,7 +79,7 @@ watch(clearStatus, newStatus => {
 function handleClearStatus() {
   try {
     for (const item of items.value) {
-      deleteFromHistory(item, true);
+      historyStore.deleteFromHistory(item, true);
     }
     clearStatus.value = 'success';
   } catch {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { vPortal } from '../directives/portal';
-import { onMounted, onUnmounted, ref } from 'vue-demi';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue-demi';
 
 interface Props {
   label: string | number | null;
@@ -22,6 +22,8 @@ const tooltipRef = ref<HTMLElement | null>(null);
 function show() {
   isVisible.value = true;
   updatePosition();
+  // Again once v-show has made it visible: its size is needed to keep it inside the window.
+  nextTick(updatePosition);
 }
 
 function hide() {
@@ -70,6 +72,18 @@ function updatePosition() {
     }
   }
 
+  // Keep it inside the window: flip to the other side when it would leave it, then clamp.
+  const margin = 4;
+  const width = tooltipEl.offsetWidth;
+  const height = tooltipEl.offsetHeight;
+  if (props.side === 'bottom' && top + height > window.innerHeight - margin) {
+    top = triggerRect.top - height - props.sideOffset;
+  } else if (props.side === 'top' && top < margin) {
+    top = triggerRect.bottom + props.sideOffset;
+  }
+  top = Math.max(margin, Math.min(top, window.innerHeight - height - margin));
+  left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+
   tooltipEl.style.top = `${top}px`;
   tooltipEl.style.left = `${left}px`;
 }
@@ -111,6 +125,9 @@ onUnmounted(() => {
 <style scoped>
 .graphiql-tooltip {
   position: fixed;
+  /* Over the editors' own layers and over dialogs (overlay 9999), whose buttons have tooltips too. */
+  z-index: 10000;
+  pointer-events: none;
   background: hsl(var(--color-base));
   border: var(--popover-border);
   border-radius: var(--border-radius-4);

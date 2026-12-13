@@ -730,18 +730,30 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** Wraps raw (unescaped) text in a highlight span. */
+const span = (cls: string, text: string) => `<span class="se-${cls}">${escapeHtml(text)}</span>`;
+
 /**
- * Replace only inside text nodes, never inside already-emitted <span> tags.
- * This prevents double-wrapping when we run multiple regex passes.
+ * One pass over the text: each alternative of `pattern` is a capture group, matched left to right, so a number
+ * or keyword inside a string stays string text. `paint` gets the match and its groups and returns HTML; text
+ * between matches is escaped as is.
  */
-function safeReplace(html: string, pattern: RegExp, fn: (m: string, ...g: string[]) => string): string {
-  return html.replace(/(<[^>]+>)|([^<]+)/g, (_, tag, text) => {
-    if (tag) return tag;
-    return text ? text.replace(pattern, fn) : '';
-  });
+function scan(code: string, pattern: RegExp, paint: (m: RegExpExecArray) => string): string {
+  let out = '';
+  let last = 0;
+  pattern.lastIndex = 0;
+  for (let m = pattern.exec(code); m; m = pattern.exec(code)) {
+    if (!m[0]) {
+      pattern.lastIndex++;
+      continue;
+    }
+    out += escapeHtml(code.slice(last, m.index)) + paint(m);
+    last = m.index + m[0].length;
+  }
+  return out + escapeHtml(code.slice(last));
 }
 
-function tokenize(code: string, mode: SimpleEditorMode): string {
+export function tokenize(code: string, mode: SimpleEditorMode): string {
   if (mode === 'graphql-results') return tokenizeResults(code);
   if (mode === 'json') return tokenizeJSON(code);
   if (mode === 'graphql' || mode === 'graphql-variables') return tokenizeGraphQL(code);
@@ -760,46 +772,41 @@ function tokenizeResults(code: string): string {
     .join('\n');
 }
 
+// String (an unclosed one runs to the end of the line), then whether it is a key, keyword, number.
+const JSON_TOKENS = /("(?:[^"\\\n]|\\.)*"?)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+
 function tokenizeJSON(code: string): string {
-  let r = escapeHtml(code);
-  // Keys  → "key":
-  r = safeReplace(
-    r,
-    /(&quot;(?:[^&]|&amp;|&lt;|&gt;)*&quot;)\s*(:)/g,
-    (_, k, c) => `<span class="se-key">${k}</span>${c}`,
-  );
-  // String values
-  r = safeReplace(r, /&quot;(?:[^&]|&amp;|&lt;|&gt;)*&quot;/g, m => `<span class="se-string">${m}</span>`);
-  // Keywords
-  r = safeReplace(r, /\b(true|false|null)\b/g, m => `<span class="se-keyword">${m}</span>`);
-  // Numbers
-  r = safeReplace(r, /-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, m => `<span class="se-number">${m}</span>`);
-  return r;
+  return scan(code, JSON_TOKENS, ([, str, colon, keyword, num]) => {
+    if (str !== undefined) return colon ? span('key', str) + escapeHtml(colon) : span('string', str);
+    return keyword ? span('keyword', keyword) : span('number', num);
+  });
 }
 
+const GRAPHQL_KEYWORDS = new Set(
+  'query mutation subscription fragment on true false null scalar type interface union enum input extend implements directive repeatable schema'.split(
+    ' ',
+  ),
+);
+const GRAPHQL_TOKENS =
+  /(#[^\n]*)|("""[\s\S]*?(?:"""|$)|"(?:[^"\\\n]|\\.)*"?)|(\$[A-Za-z_]\w*)|(@[A-Za-z_]\w*)|([A-Za-z_]\w*)|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+
+const COLON_AHEAD = /\s*:/y;
+
 function tokenizeGraphQL(code: string): string {
-  let r = escapeHtml(code);
-  // Comments
-  r = safeReplace(r, /#[^\n]*/g, m => `<span class="se-comment">${m}</span>`);
-  // Triple-quoted block strings ("""...""")
-  r = safeReplace(r, /&quot;&quot;&quot;[\s\S]*?&quot;&quot;&quot;/g, m => `<span class="se-string">${m}</span>`);
-  // Inline strings
-  r = safeReplace(r, /&quot;(?:[^&]|&amp;|&lt;|&gt;)*&quot;/g, m => `<span class="se-string">${m}</span>`);
-  // Variables
-  r = safeReplace(r, /\$[A-Za-z_][A-Za-z0-9_]*/g, m => `<span class="se-variable">${m}</span>`);
-  // Directives
-  r = safeReplace(r, /@[A-Za-z_][A-Za-z0-9_]*/g, m => `<span class="se-directive">${m}</span>`);
-  // Keywords
-  r = safeReplace(
-    r,
-    /\b(query|mutation|subscription|fragment|on|true|false|null|scalar|type|interface|union|enum|input|extend|implements|directive|repeatable|schema)\b/g,
-    m => `<span class="se-keyword">${m}</span>`,
-  );
-  // Type names (PascalCase)
-  r = safeReplace(r, /\b([A-Z][A-Za-z0-9_]*)\b/g, m => `<span class="se-type">${m}</span>`);
-  // Argument / field names before colon
-  r = safeReplace(r, /\b([a-z_][A-Za-z0-9_]*)\s*(?=:)/g, (_, g) => `<span class="se-arg">${g}</span>`);
-  // Numbers
-  r = safeReplace(r, /-?\d+(?:\.\d+)?/g, m => `<span class="se-number">${m}</span>`);
-  return r;
+  return scan(code, GRAPHQL_TOKENS, m => {
+    const [, comment, str, variable, directive, name, num] = m;
+    if (comment !== undefined) return span('comment', comment);
+    if (str !== undefined) return span('string', str);
+    if (variable !== undefined) return span('variable', variable);
+    if (directive !== undefined) return span('directive', directive);
+    if (name !== undefined) {
+      if (GRAPHQL_KEYWORDS.has(name)) return span('keyword', name);
+      if (/^[A-Z]/.test(name)) return span('type', name);
+      // Field and argument names before a colon.
+      COLON_AHEAD.lastIndex = m.index + name.length;
+      if (/^[a-z_]/.test(name) && COLON_AHEAD.test(code)) return span('arg', name);
+      return escapeHtml(name);
+    }
+    return span('number', num);
+  });
 }

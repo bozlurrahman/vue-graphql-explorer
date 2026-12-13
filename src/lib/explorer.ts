@@ -760,13 +760,10 @@ function stringify(obj: unknown): string {
   return JSON.stringify(obj, null, 2);
 }
 
-function formatSingleError(error: Error): Error {
-  return {
-    ...error,
-    // Raise these details even if they're non-enumerable
-    message: error.message,
-    stack: error.stack,
-  };
+function formatSingleError(error: Error): Partial<Error> {
+  // `message` is not enumerable on an Error, so it is copied by name. The stack is left out: it points into the
+  // bundled library and only adds noise to the response pane.
+  return { ...error, message: error.message };
 }
 
 function handleSingleError(error: unknown) {

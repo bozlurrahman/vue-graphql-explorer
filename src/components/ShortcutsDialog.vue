@@ -1,7 +1,7 @@
 <!-- src/components/gql/ShortcutsDialog.vue -->
 <script setup lang="ts">
 import { vPortal } from '../directives/portal';
-import { computed, onBeforeUnmount, ref } from 'vue-demi';
+import { computed, onBeforeUnmount, ref, watch } from 'vue-demi';
 import UnStyledButton from './UnStyledButton.vue';
 import { KeyboardShortcutIcon } from './icons';
 import { usePluginStore } from '../stores/plugin';
@@ -16,8 +16,19 @@ const close = () => {
   show.value = false;
 };
 
+// Escape closes the dialog, as in the plugin ExplorerDialog.
+function onKeyDown(event: KeyboardEvent) {
+  if (event.key === 'Escape') close();
+}
+watch(show, visible => {
+  if (typeof document === 'undefined') return;
+  if (visible) document.addEventListener('keydown', onKeyDown);
+  else document.removeEventListener('keydown', onKeyDown);
+});
+
 onBeforeUnmount(() => {
   show.value = false;
+  if (typeof document !== 'undefined') document.removeEventListener('keydown', onKeyDown);
 });
 
 const pluginStore = usePluginStore();
@@ -27,6 +38,7 @@ const builtIn = [
   { key: 'Ctrl + Shift + P', desc: 'Prettify query' },
   { key: 'Ctrl + /', desc: 'Toggle comment' },
   { key: 'Ctrl + Space', desc: 'Autocomplete' },
+  { key: 'Ctrl + click', desc: 'Details for a field or type' },
 ];
 
 // Plus the commands plugins added (EXP-16).

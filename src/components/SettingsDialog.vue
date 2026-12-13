@@ -1,7 +1,7 @@
 <!-- src/components/gql/SettingsDialog.vue -->
 <script setup lang="ts">
 import { vPortal } from '../directives/portal';
-import { onBeforeUnmount, ref } from 'vue-demi';
+import { onBeforeUnmount, ref, watch } from 'vue-demi';
 import UnStyledButton from './UnStyledButton.vue';
 import { SettingsIcon } from './icons';
 import { useEditorStore } from '../stores/editor';
@@ -24,8 +24,19 @@ const save = () => {
   close();
 };
 
+// Escape closes the dialog, as in the plugin ExplorerDialog.
+function onKeyDown(event: KeyboardEvent) {
+  if (event.key === 'Escape') close();
+}
+watch(show, visible => {
+  if (typeof document === 'undefined') return;
+  if (visible) document.addEventListener('keydown', onKeyDown);
+  else document.removeEventListener('keydown', onKeyDown);
+});
+
 onBeforeUnmount(() => {
   show.value = false;
+  if (typeof document !== 'undefined') document.removeEventListener('keydown', onKeyDown);
 });
 </script>
 
