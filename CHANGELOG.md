@@ -6,6 +6,28 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+First stable release with the plugin API (version 1). Everything from `0.3.0-beta.1` and `0.3.0-beta.2` is in it;
+the `vue-graphql-explorer-collections` plugin uses it.
+
+### Fixed
+
+- Tooltips draw above the editors and the response text (`z-index`), also over dialogs, and stay inside the window
+  (a tooltip at the bottom edge flips above its button). They no longer catch the mouse.
+- Syntax highlighting in the response, variables and query editors works in one pass: digits, `true` or `on` inside
+  a string stay string text (an id like `"637c5351..."` was colored piece by piece). JSON keys and strings are now
+  colored at all, in the explorer theme's colors like GraphiQL (keys blue, strings amber, numbers green), light and
+  dark.
+- History panel: a run, a favorite, a label edit, a delete or Clear showed only after the panel was closed and opened
+  again. The panel now updates at once.
+- A schema that fails to load after the explorer mounted (for example after a new endpoint) now shows its error in
+  the response pane too, not only in the doc explorer.
+- Errors in the response pane no longer carry a JavaScript `stack` (it pointed into the bundled library); the
+  message stays.
+- Escape closes the Settings and Keyboard shortcuts dialogs. The shortcuts dialog lists Ctrl+click (details for a
+  field or type).
+
 ## [0.3.0-beta.2] - 2026-12-07
 
 ### Added
@@ -190,7 +212,8 @@ First public release.
 - Importing the package and server-side rendering do not touch `window`, `document` or `localStorage`. When the
   browser blocks storage, the explorer keeps its state in memory.
 
-[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.2...HEAD
+[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.2...v0.3.0
 [0.3.0-beta.2]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.1...v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.2.0...v0.3.0-beta.1
 [0.2.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.1.1...v0.2.0

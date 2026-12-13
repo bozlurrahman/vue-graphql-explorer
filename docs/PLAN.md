@@ -38,6 +38,7 @@ Vue 3. The nuxt admin panel (Vue 3) is its first user and installs it from npm l
 - No Nuxt imports, no `~/` aliases, no auto-imports, no project URLs. Everything the host knows comes in through props.
 
 How one source serves Vue 2 and Vue 3:
+
 - Single-file components with `<script setup lang="ts">`; Vue 2.7 compiles these too.
 - Composition API imports go through `vue-demi`.
 - Two builds from the same `src/`: `dist/vue3/` with `@vitejs/plugin-vue`, `dist/vue2/` with `@vitejs/plugin-vue2`
@@ -49,12 +50,12 @@ How one source serves Vue 2 and Vue 3:
 ## Steps
 
 - [x] **EXP-01 Scaffold.** Done 2026-11-19 (`4f8a679`). `package.json` exports, the two Vite library builds,
-  `vue-tsc` type output, ESLint flat config, Prettier settings copied from nuxt, Vitest config, `playground/vue3` and
-  `playground/vue2`, `scripts/switch.mjs` + `postinstall`. `vitest` pinned to `~4.0`: 4.1 crashes npm 10.9
-  (`Cannot read properties of null (reading 'edgesOut')`).
+      `vue-tsc` type output, ESLint flat config, Prettier settings copied from nuxt, Vitest config, `playground/vue3` and
+      `playground/vue2`, `scripts/switch.mjs` + `postinstall`. `vitest` pinned to `~4.0`: 4.1 crashes npm 10.9
+      (`Cannot read properties of null (reading 'edgesOut')`).
 - [x] **EXP-02 Move the code.** Done 2026-11-19 (`7a10dd8` unchanged copy from intelli-app-operations `59d01d14e`,
-  `99b44a1` import paths). Layout `src/{components,stores,composables,lib,styles,types}`. `git mv` cannot cross
-  repositories, so the import commit names the source commit. The files stay in nuxt until EXP-09 deletes them.
+      `99b44a1` import paths). Layout `src/{components,stores,composables,lib,styles,types}`. `git mv` cannot cross
+      repositories, so the import commit names the source commit. The files stay in nuxt until EXP-09 deletes them.
 - [x] **EXP-03 Vue 2 and Vue 3 compatible source.** Done 2026-11-19 (`92f7bdf`).
   - Pinia replaced by `defineExplorerStore` (Pinia's setup-store API; stores run in the registry's effect scope).
   - `vue-demi` imports; the Nuxt auto-imports made explicit.
@@ -86,7 +87,7 @@ How one source serves Vue 2 and Vue 3:
     subscription reaches the server (auth error, as expected without a token); no websocket at load; no console
     warnings. Not checked in the browser: prop changes after mount.
 - [x] **EXP-05 Transport.** Keep both websocket protocols, because the intelli server runs both. When its UPG-02 drops
-  `subscriptions-transport-ws`, remove the legacy client from the package in a major version.
+      `subscriptions-transport-ws`, remove the legacy client from the package in a major version.
   - `test/websocket.test.ts`: one local server speaks both protocols; the real `useExplorerFetcher` streams values,
     sends `headers` as connection params, receives resolver errors, and stops the server-side subscription when
     the iterator closes. Checked live against the intelli server on 30011: both protocols reach it, and the guard
@@ -120,7 +121,7 @@ How one source serves Vue 2 and Vue 3:
   - Open: variables are stored as typed (tabs and history). A login mutation's `password` variable ends up in
     `localStorage`. Decide whether to filter variable names too.
 - [x] **EXP-07 SSR safety.** No `window`, `document` or `localStorage` access at import or setup time, so the package
-  can be imported in Nuxt 2 and Nuxt 3/4 SSR. The host still renders it client-side only (`<ClientOnly>` / `<client-only>`).
+      can be imported in Nuxt 2 and Nuxt 3/4 SSR. The host still renders it client-side only (`<ClientOnly>` / `<client-only>`).
   - Audit: both builds already imported and server-rendered in plain Node. DOM work sits in `onMounted` or in
     event handlers; `navigator` and `window` reads at module level were already guarded.
   - Fix: `src/stores/storage.ts` read `localStorage` without a guard on the client. When the browser blocks storage
@@ -146,9 +147,9 @@ How one source serves Vue 2 and Vue 3:
     - The websocket sink drops a value when `next` and `complete` arrive in the same tick. Real sockets deliver
       them in separate tasks.
 - [x] **EXP-09 Nuxt admin integration** (work in intelli-app-operations). Built 2026-11-22 on intelli-app-operations
-  branch `exp-09-explorer-package` (`b1c152156`), with `"vue-graphql-explorer": "^0.1.1"` from npm. `components/gql/`
-  and `pages/explorer/` are deleted; a migration adds `admin_explorer_list`. The branch was later merged into the
-  local `dev` branch.
+      branch `exp-09-explorer-package` (`b1c152156`), with `"vue-graphql-explorer": "^0.1.1"` from npm. `components/gql/`
+      and `pages/explorer/` are deleted; a migration adds `admin_explorer_list`. The branch was later merged into the
+      local `dev` branch.
   - 2026-12-03: `^0.2.0` on intelli-app-operations `dev` (`660650b0c`). Checked: the installed package is 0.2.0
     (`dist/vue3`), ESLint passes on the page, `nuxi typecheck` reports no error in it (248 errors in other files), and
     in `nuxt dev` the page module resolves the package and the route redirects to login without a session. Not
@@ -161,7 +162,7 @@ How one source serves Vue 2 and Vue 3:
   - Sidebar entry in `data/navigation-data.ts`.
   - Delete `pages/explorer/` and the moved files from nuxt. Keep a redirect from `/explorer` to `/admin/developer/explorer`.
 - [x] **EXP-10 Publish.** Done 2026-11-19: `0.1.0` and `0.1.1` are on npm (`latest` = `0.1.1`), both with
-  provenance attestations (checked 2026-11-25 with `npm view`).
+      provenance attestations (checked 2026-11-25 with `npm view`).
   - npm user `bozlur` with 2FA. Publish from this repo's CI on a `v*` tag, with a granular publish-only `NPM_TOKEN`
     limited to `vue-graphql-explorer`, and `--provenance`. Nobody publishes from a laptop.
   - Semantic versioning, `CHANGELOG.md`, README usage for Vue 3, Vue 2.7, Nuxt 3/4 and Nuxt 2.
@@ -189,7 +190,7 @@ How one source serves Vue 2 and Vue 3:
     3. After the first publish, replace the token with one limited to `vue-graphql-explorer`, or switch to npm
        trusted publishing.
 - [x] **EXP-11 Server introspection in production** (work in intelli-app-operations `server/`). Apollo turns
-  introspection off when `NODE_ENV=production`, so the admin explorer has no schema there. Options were:
+      introspection off when `NODE_ENV=production`, so the admin explorer has no schema there. Options were:
   - (a) the explorer stays dev and staging only, or
   - (b) introspection only for authenticated admin requests (Apollo plugin), off for everyone else.
   - Chose (b). Done 2026-11-22 on branch `exp-09-explorer-package` (`b1c152156`, `58e596d77`), tracked there as
@@ -197,8 +198,8 @@ How one source serves Vue 2 and Vue 3:
     `admin_explorer_list`. Both websocket protocols refuse it in production and now also apply the query depth and
     field limits. Tests: `server/test/security/introspection.spec.ts`, `ws-checks.spec.ts`.
 - [x] **EXP-13 UX additions.** Done 2026-11-25. Ideas from the uipkge "GraphQL Query Explorer"
-  block (https://uipkge.dev/vue/blocks/graphql-query-explorer/), rebuilt here. That block is a static mock: it
-  sends no request, the licence is unknown, and it needs Tailwind, shadcn-vue and Vue 3. So no code was copied.
+      block (https://uipkge.dev/vue/blocks/graphql-query-explorer/), rebuilt here. That block is a static mock: it
+      sends no request, the licence is unknown, and it needs Tailwind, shadcn-vue and Vue 3. So no code was copied.
   - Prettify (toolbar button and Ctrl+Shift+P): `print(parse())` for the query, JSON for variables and headers.
   - Copy query and copy response.
   - Response line: duration and size; for subscriptions, the time to the first event and the event count.
@@ -245,7 +246,7 @@ How one source serves Vue 2 and Vue 3:
     dependency). A fake cursor shows the clicks in the GIF; ffmpeg makes the GIF (960 px wide, 12 fps).
   - Found while recording: completion labels used the editor text colour on the dark popup and were nearly
     invisible. Fixed in `src/styles/simple-editor.css`.
-- [ ] **EXP-16 Public plugin API.** Planned 2026-12-06. Needed by EXP-17; usable by any host for its own panels.
+- [ ] **EXP-16 Public plugin API.** Planned 2026-12-06. Stable `0.3.0` prepared 2026-12-13 (tag waits for the owner). Needed by EXP-17; usable by any host for its own panels.
   - **Today.** Sidebar panels are a fixed internal list (`GraphiQLInterface.vue` sets `pluginStore.plugins` to
     Documentation, History, Explorer; type `GraphiQLPlugin { title, icon, content }` in `src/lib/explorer.ts`). A
     panel cannot reach tabs, requests or the header bar except through internal stores, which are not public.
@@ -300,9 +301,9 @@ How one source serves Vue 2 and Vue 3:
       commands and notices; `PluginPanel.vue` (render errors stay in the panel); tab `meta` (stored) and `badges`
       (not stored) in `TabState`; hooks in `execution.ts` (history keeps the editor text from before the hooks).
     - Names differ from the sketch above: the API is grouped, `api.tabs.{list, active, open, update, focus,
-      setBadge, onChange}`, `api.requests.{onBeforeRequest, onAfterResponse}`, `api.ui.{addHeaderItem,
-      addCommand, openPanel, notify}`, `api.storage.{get, set, remove}`, `api.host.{getHeaders, url, endpoint,
-      schema}`. `setBadge` is new (collections' unsaved dot). Commands need Ctrl or Alt; the explorer's own
+setBadge, onChange}`, `api.requests.{onBeforeRequest, onAfterResponse}`, `api.ui.{addHeaderItem,
+addCommand, openPanel, notify}`, `api.storage.{get, set, remove}`, `api.host.{getHeaders, url, endpoint,
+schema}`. `setBadge` is new (collections' unsaved dot). Commands need Ctrl or Alt; the explorer's own
       shortcuts (Ctrl+Enter, Ctrl+Shift+P, Ctrl+/, Ctrl+Space) and keys another plugin took are refused with a
       warning.
     - Checked: lint, typecheck, 158 tests on Vue 3 and 28 component tests on Vue 2.7 (9 new in
@@ -327,15 +328,15 @@ How one source serves Vue 2 and Vue 3:
     Collections panel is open):** `api.ui.addToolbarItem({ id, title, icon, run, visible })`, drawn by the explorer
     like Prettify and Copy (same tooltip and icon size), and `api.ui.visiblePanel`. Additive, so still API version
     1. Test in `plugins.test.ts` (order after Execute, `visible()` follows the open panel, click runs). Committed as
-    `ccc7a51`; release `0.3.0-beta.2` (dist-tag `next`) tagged 2026-12-07.
+       `ccc7a51`; release `0.3.0-beta.2` (dist-tag `next`) tagged 2026-12-07.
 - [ ] **EXP-17 Collections plugin (like Postman).** Planned 2026-12-06. Depends on EXP-16. Moved on 2026-12-07 to
-  its own repository, `/var/www/html/bysl/vue-graphql-explorer-collections` (npm `vue-graphql-explorer-collections`,
-  GitHub `bozlurrahman/vue-graphql-explorer-collections`). Full plan and status there: `docs/PLAN.md`, items COL-01
-  to COL-10. This repository only ships what that plan needs from EXP-16 (exports, `0.3.0-beta.N` prereleases); the
-  demo server here does not mount the collections handler (that repository has its own demo server).
+      its own repository, `/var/www/html/bysl/vue-graphql-explorer-collections` (npm `vue-graphql-explorer-collections`,
+      GitHub `bozlurrahman/vue-graphql-explorer-collections`). Full plan and status there: `docs/PLAN.md`, items COL-01
+      to COL-10. This repository only ships what that plan needs from EXP-16 (exports, `0.3.0-beta.N` prereleases); the
+      demo server here does not mount the collections handler (that repository has its own demo server).
 - [x] **EXP-12 Docs.** Done 2026-11-19: `docs/PLAN.md`, `CONTRIBUTING.md`, `CLAUDE.md`, README with props. In
-  intelli-app-operations: `CLAUDE.md` (related repositories), EXP-09 / EXP-11 only in its plan, and the consumer rule
-  in `docs/CODING-STANDARDS.md` (npm version range; `npm link` / `file:` never committed). Keep these in step.
+      intelli-app-operations: `CLAUDE.md` (related repositories), EXP-09 / EXP-11 only in its plan, and the consumer rule
+      in `docs/CODING-STANDARDS.md` (npm version range; `npm link` / `file:` never committed). Keep these in step.
 
 ## Maintenance
 
@@ -482,22 +483,22 @@ Then update the status table below.
 
 ## Status
 
-| ID | Item | Status |
-|---|---|---|
-| EXP-01 | Scaffold: dual build, exports, switch, lint, types, playgrounds | done 2026-11-19 (`4f8a679`) |
-| EXP-02 | Move the explorer source out of nuxt | done 2026-11-19 (`7a10dd8`, `99b44a1`); nuxt copies removed in EXP-09 |
-| EXP-03 | Vue 2.7 + Vue 3 source | done 2026-11-19 (`92f7bdf`) |
-| EXP-04 | Props API, no Nuxt coupling, no console logs | done 2026-11-19 |
-| EXP-05 | Both websocket protocols | done 2026-11-19 |
-| EXP-06 | Token through `headers`; credential headers never persisted or logged | done 2026-11-19 (variables open) |
-| EXP-07 | SSR-safe import | done 2026-11-19 |
-| EXP-08 | Unit and component tests; CI matrix Vue 2.7 / Vue 3; lockfile | done 2026-11-19 |
-| EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer` | done 2026-11-22 (`b1c152156`); `^0.2.0` 2026-12-03 (`660650b0c`) on intelli-app-operations local `dev`, not pushed or merged |
-| EXP-10 | Publish from CI with provenance | done 2026-11-19 (`0.1.0`, `0.1.1` on npm with provenance); `0.2.0` published 2026-12-03 with provenance (EXP-13, EXP-14) |
-| EXP-11 | Admin-only introspection in production | done 2026-11-22, option (b), intelli-app-operations SEC-19 (`b1c152156`, `58e596d77`); same branch, not merged |
-| EXP-12 | Docs | done 2026-11-19 |
-| EXP-14 | Public contribution docs, demo server, full-URL endpoint input | done 2026-11-25 |
-| EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable` | done 2026-11-25 |
-| EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media` | done 2026-12-06 |
-| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it | API version 1, History panel on it, dialog and tree list, README done 2026-12-07; `0.3.0-beta.1` tagged 2026-12-07 (dist-tag `next`); 0.3.0 after the collections plugin has used it (COL-03); 2026-12-07 `ui.addToolbarItem` and `ui.visiblePanel` added (for the collections Save button), `0.3.0-beta.2` tagged 2026-12-07 |
-| EXP-17 | Collections plugin: collections, folders, environments, import; server stores SQLite / SQL / MongoDB | planned 2026-12-06; own repository `vue-graphql-explorer-collections` since 2026-12-07 (COL-01 to COL-10 there) |
+| ID     | Item                                                                                                 | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EXP-01 | Scaffold: dual build, exports, switch, lint, types, playgrounds                                      | done 2026-11-19 (`4f8a679`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| EXP-02 | Move the explorer source out of nuxt                                                                 | done 2026-11-19 (`7a10dd8`, `99b44a1`); nuxt copies removed in EXP-09                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| EXP-03 | Vue 2.7 + Vue 3 source                                                                               | done 2026-11-19 (`92f7bdf`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| EXP-04 | Props API, no Nuxt coupling, no console logs                                                         | done 2026-11-19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-05 | Both websocket protocols                                                                             | done 2026-11-19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-06 | Token through `headers`; credential headers never persisted or logged                                | done 2026-11-19 (variables open)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| EXP-07 | SSR-safe import                                                                                      | done 2026-11-19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-08 | Unit and component tests; CI matrix Vue 2.7 / Vue 3; lockfile                                        | done 2026-11-19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-09 | Nuxt admin uses the npm package at `/admin/developer/explorer`                                       | done 2026-11-22 (`b1c152156`); `^0.2.0` 2026-12-03 (`660650b0c`) on intelli-app-operations local `dev`, not pushed or merged                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| EXP-10 | Publish from CI with provenance                                                                      | done 2026-11-19 (`0.1.0`, `0.1.1` on npm with provenance); `0.2.0` published 2026-12-03 with provenance (EXP-13, EXP-14)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| EXP-11 | Admin-only introspection in production                                                               | done 2026-11-22, option (b), intelli-app-operations SEC-19 (`b1c152156`, `58e596d77`); same branch, not merged                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| EXP-12 | Docs                                                                                                 | done 2026-11-19                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-14 | Public contribution docs, demo server, full-URL endpoint input                                       | done 2026-11-25                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-13 | UX additions: prettify, copy, response line, JSON badge, doc search, Ctrl+/, `urlEditable`           | done 2026-11-25                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media`                                      | done 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it                     | API version 1, History panel on it, dialog and tree list, README done 2026-12-07; `0.3.0-beta.1` tagged 2026-12-07 (dist-tag `next`); 0.3.0 after the collections plugin has used it (COL-03); 2026-12-07 `ui.addToolbarItem` and `ui.visiblePanel` added (for the collections Save button), `0.3.0-beta.2` tagged 2026-12-07; 2026-12-13 full browser test in both playgrounds (fixes: tooltips, one-pass highlighting, History panel live update, schema error in the response pane, no stack in errors, Escape on Settings/Shortcuts); `0.3.0` prepared, tag waits for the owner |
+| EXP-17 | Collections plugin: collections, folders, environments, import; server stores SQLite / SQL / MongoDB | planned 2026-12-06; own repository `vue-graphql-explorer-collections` since 2026-12-07 (COL-01 to COL-10 there)                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
