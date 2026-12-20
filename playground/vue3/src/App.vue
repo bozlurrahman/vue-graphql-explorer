@@ -6,6 +6,7 @@
     storage-key="playground"
     :default-query="defaultQuery"
     url-editable
+    rest
     :plugins="plugins"
   />
 </template>

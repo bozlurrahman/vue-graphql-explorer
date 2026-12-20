@@ -11,6 +11,8 @@ import { useExplorerRegistry } from '../stores/registry';
 import { useSchemaStore } from '../stores/schema';
 import { useStorageStore } from '../stores/storage';
 import { resolveHeaders } from '../composables/useExplorerFetcher';
+import type { TabValuesInput } from '../stores/editor';
+import { formFieldsForStorage, isBodyType, isHttpMethod, normalizeFormFields } from '../lib/http';
 import {
   PLUGIN_API_VERSION,
   type ExplorerCommand,
@@ -98,6 +100,7 @@ export function installPlugins(hostPlugins: readonly ExplorerPlugin[] | undefine
     }
     const api = registry.scope.run(() => createPluginApi(plugin.id))!;
     accepted.push({ plugin, api });
+    if (plugin.rest === true) useEditorStore().restFromPlugins = true;
     pluginStore.apis[plugin.id] = api;
     if (plugin.panel) {
       entries.push({
@@ -151,10 +154,21 @@ export function createPluginApi(pluginId: string): ExplorerPluginApi {
     Object.freeze({
       id: tab.id,
       title: tab.title,
+      kind: tab.kind === 'http' ? 'http' : 'graphql',
       query: tab.query ?? '',
       variables: tab.variables ?? '',
       headers: tab.headers ?? '',
       operationName: tab.operationName,
+      ...(tab.kind === 'http'
+        ? {
+            method: tab.method,
+            url: tab.url ?? '',
+            bodyType: tab.bodyType,
+            body: tab.query ?? '',
+            formFields: Object.freeze(formFieldsForStorage(tab.formFields)),
+            fileName: tab.fileName ?? null,
+          }
+        : {}),
       meta: copy(tab.meta?.[pluginId] ?? null),
       badge: tab.badges?.[pluginId] ?? null,
       active: index === editor.activeTabIndex,
@@ -197,11 +211,14 @@ export function createPluginApi(pluginId: string): ExplorerPluginApi {
           }
         }
         if (execution.isSubscribed || execution.isFetching) execution.stop();
-        return editor.openTab(textValues(values), meta === undefined ? undefined : { [pluginId]: copy(meta) });
+        return editor.openTab(
+          textValues(values as Record<string, unknown>),
+          meta === undefined ? undefined : { [pluginId]: copy(meta) },
+        );
       },
       update(id, values) {
         const extra = 'meta' in values ? { meta: { [pluginId]: copy(values.meta ?? null) } } : {};
-        editor.updateTab(id, textValues(values), extra);
+        editor.updateTab(id, textValues(values as Record<string, unknown>), extra);
       },
       focus,
       setBadge(id, badge) {
@@ -289,14 +306,23 @@ export function createPluginApi(pluginId: string): ExplorerPluginApi {
   return markRaw(api);
 }
 
-function textValues(values: { query?: unknown; variables?: unknown; headers?: unknown; operationName?: unknown }) {
-  const out: { query?: string; variables?: string; headers?: string; operationName?: string | null } = {};
-  if (typeof values?.query === 'string') out.query = values.query;
-  if (typeof values?.variables === 'string') out.variables = values.variables;
-  if (typeof values?.headers === 'string') out.headers = values.headers;
-  if (values && 'operationName' in values) {
+function textValues(values: Record<string, unknown> | null | undefined): TabValuesInput {
+  const out: TabValuesInput = {};
+  if (!values || typeof values !== 'object') return out;
+  if (values.kind === 'http' || values.kind === 'graphql') out.kind = values.kind;
+  if (typeof values.query === 'string') out.query = values.query;
+  if (typeof values.body === 'string') out.query = values.body;
+  if (typeof values.variables === 'string') out.variables = values.variables;
+  if (typeof values.headers === 'string') out.headers = values.headers;
+  if ('operationName' in values) {
     out.operationName = typeof values.operationName === 'string' ? values.operationName : null;
   }
+  if (isHttpMethod(values.method)) out.method = values.method;
+  if (typeof values.url === 'string') out.url = values.url;
+  if (isBodyType(values.bodyType)) out.bodyType = values.bodyType;
+  // Plugins never hand files in: rows keep key, value (the file name) and type.
+  if (Array.isArray(values.formFields)) out.formFields = formFieldsForStorage(normalizeFormFields(values.formFields));
+  if ('fileName' in values) out.fileName = typeof values.fileName === 'string' ? values.fileName : null;
   return out;
 }
 

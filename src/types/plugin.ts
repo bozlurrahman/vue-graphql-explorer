@@ -3,6 +3,12 @@
 // breaking plugins. A breaking change here needs a new `apiVersion`.
 import type { Component } from 'vue-demi';
 import type { GraphQLSchema } from 'graphql';
+import type { BodyType, FormField, HttpMethod } from '../lib/http';
+
+export type { BodyType, FormField, HttpMethod } from '../lib/http';
+
+/** `graphql` or `http` (a REST tab, EXP-18). */
+export type TabKind = 'graphql' | 'http';
 
 export const PLUGIN_API_VERSION = 1;
 
@@ -19,17 +25,30 @@ export interface ExplorerPlugin {
   panel?: Component;
   /** Runs once per explorer instance, before the first render. May return a dispose function. */
   setup?: (api: ExplorerPluginApi) => void | (() => void);
+  /** Turns on REST tabs (EXP-18), as the host's `rest` prop does. For plugins that open or save REST requests. */
+  rest?: boolean;
 }
 
 /** A tab as plugins see it. A snapshot: change tabs through `api.tabs`, never by writing to this object. */
 export interface PluginTab {
   readonly id: string;
   readonly title: string;
+  readonly kind: TabKind;
+  /** GraphQL tabs: the query. REST tabs: the body text (also in `body`). */
   readonly query: string;
   readonly variables: string;
   /** Header editor text. Credential headers are never stored with tabs, but they are here while the tab is open. */
   readonly headers: string;
   readonly operationName: string | null;
+  /** REST tabs only (`undefined` on GraphQL tabs). */
+  readonly method?: HttpMethod;
+  readonly url?: string;
+  readonly bodyType?: BodyType;
+  readonly body?: string;
+  /** Form rows without files: a file row's `value` is the file name. */
+  readonly formFields?: readonly FormField[];
+  /** The `binary` body's file name, or null. */
+  readonly fileName?: string | null;
   /** This plugin's data for the tab (`null` when it has none). Stored with the tabs in localStorage. */
   readonly meta: unknown;
   /** This plugin's badge on the tab (`null` when none). */
@@ -38,10 +57,20 @@ export interface PluginTab {
 }
 
 export interface TabValues {
+  /** `http` opens a REST tab; on `update`, changes the tab's kind. Default for `open`: `graphql`. */
+  kind?: TabKind;
   query?: string;
   variables?: string;
   headers?: string;
   operationName?: string | null;
+  /** REST tabs (EXP-18). `body` is the same as `query`; when both are given, `body` wins. */
+  method?: HttpMethod;
+  url?: string;
+  bodyType?: BodyType;
+  body?: string;
+  /** File rows keep only their name; the user picks the file. */
+  formFields?: FormField[];
+  fileName?: string | null;
 }
 
 export interface OpenTabOptions {
@@ -54,13 +83,28 @@ export interface OpenTabOptions {
   focusExisting?: boolean | ((tab: PluginTab) => boolean);
 }
 
-/** A request as the editors hold it, before host headers are added. */
+/**
+ * A request as the editors hold it, before host headers are added. For a REST request (`kind: 'http'`) `query`
+ * holds the body too, so a hook written for GraphQL that fills `query` and `headers` also works for REST; a hook
+ * that only knows GraphQL may check `kind` and return early.
+ */
 export interface ExplorerRequest {
+  /** `graphql` when absent (hooks written before 0.4.0 never see `http` unless REST tabs are on). */
+  kind?: TabKind;
   query: string;
   variables: Record<string, unknown> | undefined;
   /** Header editor headers only; host `headers` are added after the hooks and never passed to them. */
   headers: Record<string, unknown> | undefined;
   operationName: string | null;
+  /** REST requests only. */
+  method?: HttpMethod;
+  url?: string;
+  bodyType?: BodyType;
+  body?: string;
+  /** With the chosen `File` in `file` for file rows. Files are never stored. */
+  formFields?: FormField[];
+  /** The `binary` body. */
+  file?: File;
 }
 
 /**
@@ -70,6 +114,7 @@ export interface ExplorerRequest {
 export type BeforeRequestHook = (request: ExplorerRequest) => ExplorerRequest | void | Promise<ExplorerRequest | void>;
 
 export interface ExplorerResponse {
+  kind?: TabKind;
   query: string;
   variables: Record<string, unknown> | undefined;
   operationName: string | null;
@@ -81,6 +126,11 @@ export interface ExplorerResponse {
   durationMs: number;
   /** True for subscriptions and other multi-payload results; the hook then runs once per payload. */
   stream: boolean;
+  /** REST requests only: the request, and the response status and headers (names in lower case). */
+  method?: HttpMethod;
+  url?: string;
+  status?: number;
+  responseHeaders?: Record<string, string>;
 }
 
 export type AfterResponseHook = (response: ExplorerResponse) => void;

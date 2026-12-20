@@ -20,6 +20,18 @@ import { useEditorStore } from './editor';
 import { useHistoryStore } from './history';
 import { usePluginStore } from './plugin';
 import type { ExplorerRequest } from '../types/plugin';
+import { useExplorerOptions } from './registry';
+import { isSameOrigin } from './endpoint';
+import { resolveHeaders } from '../composables/useExplorerFetcher';
+import {
+  buildFetchInit,
+  fetchErrorText,
+  formFieldsForStorage,
+  isBodyType,
+  isHttpMethod,
+  normalizeFormFields,
+  readResponse,
+} from '../lib/http';
 
 function isObservable(value: unknown): value is Observable<ExecutionResult> {
   return (
@@ -34,6 +46,7 @@ function executionStoreSetup() {
   const editor = useEditorStore();
   const history = useHistoryStore();
   const plugins = usePluginStore();
+  const options = useExplorerOptions();
   const isFetching = ref(false);
   const isSubscribed = ref(false);
   const operationName = ref<string | null>(null);
@@ -43,7 +56,16 @@ function executionStoreSetup() {
   const queryIdCounter = ref<number>(0);
   // Last run, for the line above the response. Not stored in tab state.
   // durationMs: until the full result, or until the first payload of a stream. events: payloads received.
-  const lastRun = shallowRef<{ durationMs: number; bytes: number; events: number; stream: boolean } | null>(null);
+  // REST runs (EXP-18) add the response status and headers.
+  const lastRun = shallowRef<{
+    durationMs: number;
+    bytes: number;
+    events: number;
+    stream: boolean;
+    status?: number;
+    statusText?: string;
+    headers?: Record<string, string>;
+  } | null>(null);
 
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -64,6 +86,7 @@ function executionStoreSetup() {
   }
 
   async function run(_operationName?: string): Promise<void> {
+    if (editor.activeTab?.kind === 'http') return runHttp();
     if (!fetcher.value) {
       console.error('[ExecutionStore] Store not initialized. Call `init({ fetcher })` first.');
       return;
@@ -314,6 +337,160 @@ function executionStoreSetup() {
       notifyAfter({ error: formatError(error), stream: false });
       subscription.value = null;
       isSubscribed.value = false;
+    }
+  }
+
+  /** Sends the active REST tab with `fetch` (EXP-18). Host headers only to the origin of the `url` prop. */
+  async function runHttp(): Promise<void> {
+    if (isFetching.value) return;
+    const tab = editor.activeTab;
+    if (!tab || tab.kind !== 'http') return;
+    isFetching.value = true;
+    const runId = ++queryIdCounter.value;
+
+    const setResponse = (value: string) => {
+      editor.responseEditor?.setValue(value);
+      editor.updateActiveTabValues({ response: value });
+    };
+    const fail = (text: string) => {
+      if (runId !== queryIdCounter.value) return;
+      setResponse(text);
+      isFetching.value = false;
+      subscription.value = null;
+    };
+
+    const body = editor.queryEditor?.getValue() ?? tab.query ?? '';
+    const headerText = editor.headerEditor?.getValue() ?? tab.headers ?? '';
+    let headers: Record<string, unknown> | undefined;
+    try {
+      headers = tryParseJsonObject({
+        json: headerText,
+        errorMessageParse: 'Headers are invalid JSON',
+        errorMessageType: 'Headers are not a JSON object.',
+      });
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+      return;
+    }
+
+    // History keeps the editor text (with {{placeholders}}), never files or credential headers.
+    history.addToHistory({
+      kind: 'http',
+      query: body,
+      headers: headerText,
+      method: tab.method,
+      url: tab.url,
+      bodyType: tab.bodyType,
+      formFields: formFieldsForStorage(tab.formFields),
+    });
+
+    setResponse('');
+    lastRun.value = null;
+
+    let request: ExplorerRequest = {
+      kind: 'http',
+      query: body,
+      variables: undefined,
+      headers,
+      operationName: null,
+      method: tab.method ?? 'GET',
+      url: tab.url ?? '',
+      bodyType: tab.bodyType ?? 'none',
+      body,
+      formFields: (tab.formFields ?? []).map(field => ({ ...field })),
+      ...(tab.bodyFile ? { file: tab.bodyFile } : {}),
+    };
+    for (const hook of plugins.beforeRequest) {
+      try {
+        const before = request;
+        const changed = await hook.value({ ...request });
+        if (changed && typeof changed === 'object') {
+          request = { ...request, ...changed };
+          // A hook written for GraphQL changes `query`; one that knows REST changes `body`.
+          if (request.body === before.body && request.query !== before.query) request.body = request.query;
+          request.query = request.body ?? '';
+        }
+      } catch (error) {
+        fail(error instanceof Error ? error.message : String(error));
+        return;
+      }
+      if (runId !== queryIdCounter.value) return; // stopped while a hook ran
+    }
+
+    const method = isHttpMethod(request.method) ? request.method : 'GET';
+    const url = String(request.url ?? '');
+    let init: RequestInit;
+    try {
+      const sameOrigin = isSameOrigin(url, options.url);
+      const hostHeaders = sameOrigin ? await resolveHeaders(options.headers) : {};
+      init = buildFetchInit(
+        {
+          method,
+          url,
+          headers: request.headers,
+          bodyType: isBodyType(request.bodyType) ? request.bodyType : 'none',
+          body: String(request.body ?? ''),
+          formFields: normalizeFormFields(request.formFields),
+          file: request.file,
+        },
+        hostHeaders,
+      );
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    if (runId !== queryIdCounter.value) return;
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    subscription.value = { unsubscribe: () => controller?.abort() };
+    const startedAt = now();
+    const notify = (payload: {
+      result?: unknown;
+      error?: string;
+      status?: number;
+      responseHeaders?: Record<string, string>;
+    }) => {
+      for (const hook of plugins.afterResponse) {
+        try {
+          hook.value({
+            kind: 'http',
+            query: String(request.body ?? ''),
+            variables: undefined,
+            operationName: null,
+            method,
+            url,
+            ...payload,
+            durationMs: now() - startedAt,
+            stream: false,
+          });
+        } catch (error) {
+          console.warn(`[vue-graphql-explorer] plugin "${hook.pluginId}" response hook failed:`, error);
+        }
+      }
+    };
+
+    try {
+      const response = await fetch(url, { ...init, signal: controller?.signal });
+      const read = await readResponse(response);
+      if (runId !== queryIdCounter.value) return;
+      lastRun.value = {
+        durationMs: now() - startedAt,
+        bytes: read.bytes,
+        events: 1,
+        stream: false,
+        status: read.status,
+        statusText: read.statusText,
+        headers: read.headers,
+      };
+      setResponse(read.display);
+      isFetching.value = false;
+      subscription.value = null;
+      notify({ result: read.result, status: read.status, responseHeaders: read.headers });
+    } catch (error) {
+      if (runId !== queryIdCounter.value) return; // stopped
+      const text = fetchErrorText(error, url);
+      fail(text);
+      notify({ error: text });
     }
   }
 

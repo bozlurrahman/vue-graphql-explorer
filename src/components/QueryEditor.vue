@@ -53,7 +53,7 @@ function posToOffset(text: string, line: number, character: number): number {
 // ── Lint ──────────────────────────────────────────────────────────────────────
 async function handleLint(value: string): Promise<LintDiagnostic[]> {
   const schema = schemaStore.schema as GraphQLSchema | null;
-  if (!schema || !value.trim()) return [];
+  if (!schema || !value.trim() || editorStore.activeIsHttp) return [];
 
   try {
     const raw = getDiagnostics(value, schema);
@@ -71,7 +71,7 @@ async function handleLint(value: string): Promise<LintDiagnostic[]> {
 // ── Autocomplete ──────────────────────────────────────────────────────────────
 async function handleComplete(value: string, cursorOffset: number): Promise<CompletionItem[]> {
   const schema = schemaStore.schema as GraphQLSchema | null;
-  if (!schema) return [];
+  if (!schema || editorStore.activeIsHttp) return [];
 
   try {
     const pos = offsetToPos(value, cursorOffset);
@@ -91,7 +91,7 @@ async function handleComplete(value: string, cursorOffset: number): Promise<Comp
 // ── Ctrl+Click info ───────────────────────────────────────────────────────────
 async function handleClickToken(info: ClickInfo, value: string): Promise<string | null> {
   const schema = schemaStore.schema as GraphQLSchema | null;
-  if (!schema) return null;
+  if (!schema || editorStore.activeIsHttp) return null;
 
   try {
     const pos = offsetToPos(value, info.from);
@@ -146,7 +146,7 @@ const editor = useSimpleEditor(containerRef, {
   mode: 'graphql',
   initialValue: initialQuery,
   onChange(value, instance) {
-    getAndUpdateOperationFacts(instance as SimpleEditorInstanceWithOperationFacts);
+    if (!editorStore.activeIsHttp) getAndUpdateOperationFacts(instance as SimpleEditorInstanceWithOperationFacts);
     updateActiveTabValues({ query: value, operationName: null });
   },
   onLint: handleLint,
@@ -166,6 +166,15 @@ watch(
 
       setQueryEditor(queryEditor);
     }
+  },
+  { immediate: true },
+);
+
+// REST tabs (EXP-18): the editor holds the body. JSON gets JSON highlighting; text and XML are plain.
+watch(
+  [editor, () => editorStore.activeIsHttp, () => editorStore.activeTab?.bodyType],
+  ([inst, http, bodyType]) => {
+    inst?.setMode(!http ? 'graphql' : bodyType === 'json' ? 'json' : 'text');
   },
   { immediate: true },
 );

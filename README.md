@@ -32,7 +32,8 @@ Plan and status: [`docs/PLAN.md`](docs/PLAN.md).
   </tr>
 </table>
 
-Also: tabs, history with favorites, response time and size, and keyboard shortcuts. The pictures show the demo
+Also: tabs, history with favorites, response time and size, keyboard shortcuts, and optional
+[REST tabs](#rest-tabs). The pictures show the demo
 server from the repository (see [Contributing](#contributing)).
 
 ## Install
@@ -170,9 +171,39 @@ install issue, not specific to this package.
 | `storageKey` | `string` | `'graphiql'` | Prefix for `localStorage` keys (tabs, history). Give each explorer on one origin its own. |
 | `defaultQuery` | `string` | welcome text | Query for new tabs. |
 | `urlEditable` | `boolean` | `false` | Shows an endpoint input that takes a full URL (`https://api.example.com/graphql`); a relative `url` is shown resolved against the page. Host `headers` go only to the origin of `url`: for another origin, only the header editor's headers are sent and `wsUrl` is ignored. No effect with a custom `fetcher`. The typed URL is stored under `storageKey`. |
+| `rest` | `boolean` | `false` | Turns on [REST tabs](#rest-tabs). A plugin with `rest: true` turns them on too. |
 | `plugins` | `ExplorerPlugin[]` | none | Plugins from `vue-graphql-explorer/plugin` (plugin API version 1). Their panels follow the built-in ones in the sidebar, in array order. Read once when the explorer mounts. A plugin that fails is switched off on its own. |
 
 Changing `url`, `headers` or `fetcher`, or applying a typed endpoint, refetches the schema.
+
+## REST tabs
+
+With the `rest` prop (or a plugin that sets `rest: true`), the add-tab button offers a **REST request** next to a
+GraphQL request. Without it, nothing changes.
+
+```vue
+<GraphqlExplorer url="/graphql" rest />
+```
+
+A REST tab uses the same editors:
+
+- A URL bar under the tabs: the method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`), then the URL.
+  <kbd>Enter</kbd> or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> sends.
+- The query editor holds the body. A body type select above it: `none`, `JSON` (highlighting and Prettify), `text`,
+  `XML`, `form-data` and `x-www-form-urlencoded` (a key / value table; `form-data` rows can be files), and `binary`
+  (one file).
+- The header editor holds the headers, as JSON. The variables editor is off.
+- The response pane shows the body (JSON pretty-printed). The line above it shows the status, time and size, and a
+  button shows the response headers.
+
+Rules:
+
+- Requests go out with the browser's `fetch`, never through the `fetcher` prop. An API on another origin must allow
+  CORS; when a call fails, the response pane says so.
+- Host `headers` go only to the origin of the `url` prop, as for GraphQL. A REST request to another origin gets only
+  the headers typed in the header editor.
+- Chosen files stay in memory. Tabs and History keep a file row's name only; after a reload, choose the file again.
+- History keeps REST sends (method, URL, body, headers without credential headers).
 
 ## Keyboard shortcuts
 
@@ -224,8 +255,8 @@ The `api` (also passed to the panel as the `api` prop):
 
 | Part | What it gives |
 |---|---|
-| `api.tabs` | `list` and `active` (reactive, read-only snapshots), `open(values, { meta, focusExisting })`, `update(id, values)`, `focus(id)`, `setBadge(id, text)`, `onChange(fn)`. `meta` is the plugin's own data for a tab, stored with the tabs. |
-| `api.requests` | `onBeforeRequest(fn)`: gets `{ query, variables, headers, operationName }` from the editors and may return changed values; throwing stops the request and shows the message. `onAfterResponse(fn)`: result or error, duration, `stream`. Hooks run in plugin order. Host `headers` are added after the hooks and never passed to them. |
+| `api.tabs` | `list` and `active` (reactive, read-only snapshots), `open(values, { meta, focusExisting })`, `update(id, values)`, `focus(id)`, `setBadge(id, text)`, `onChange(fn)`. `meta` is the plugin's own data for a tab, stored with the tabs. Each tab has `kind` (`graphql` or `http`); REST tabs also have `method`, `url`, `bodyType`, `body`, `formFields` and `fileName`, and `open({ kind: 'http', ... })` opens one. |
+| `api.requests` | `onBeforeRequest(fn)`: gets `{ query, variables, headers, operationName }` from the editors and may return changed values; throwing stops the request and shows the message. A REST request has `kind: 'http'`, `method`, `url`, `bodyType`, `body` (also in `query`) and `formFields` (with the chosen `File`s). `onAfterResponse(fn)`: result or error, duration, `stream`; for REST also `status` and `responseHeaders`. Hooks run in plugin order. Host `headers` are added after the hooks and never passed to them. |
 | `api.ui` | `addToolbarItem({ id, title, icon, run, visible })` (editor toolbar, after the Execute button), `visiblePanel` (id of the open panel), `addHeaderItem(component)` (next to the tabs, gets `api`), `addCommand({ id, title, keys, run })` (needs Ctrl or Alt; listed in the shortcuts dialog), `openPanel(id)`, `notify(text, 'info' \| 'error')`. |
 | `api.storage` | `get`, `set`, `remove` in `localStorage` under `<storageKey>:plugin:<id>:`. |
 | `api.host` | `getHeaders()` (the host `headers` prop, for the plugin's own HTTP calls), `url`, `endpoint`, `schema`. |

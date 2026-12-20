@@ -82,7 +82,13 @@ watch(isEditable, value => {
   }
 });
 
-const displayName = computed(() => props.item.label || props.item.operationName || formatQuery(props.item.query));
+const displayName = computed(
+  () =>
+    props.item.label ||
+    (props.item.kind === 'http'
+      ? `${props.item.method ?? 'GET'} ${props.item.url ?? ''}`
+      : props.item.operationName || formatQuery(props.item.query)),
+);
 
 function handleSave() {
   isEditable.value = false;
@@ -102,8 +108,19 @@ function handleHistoryItemClick() {
   // Through the plugin API: the active tab's state, title and editors change together.
   const { query, variables, headers, operationName } = props.item;
   const active = props.api.tabs.active;
-  if (active) {
+  if (active && props.item.kind === 'http') {
     props.api.tabs.update(active.id, {
+      kind: 'http',
+      method: props.item.method,
+      url: props.item.url ?? '',
+      bodyType: props.item.bodyType,
+      formFields: props.item.formFields ?? [],
+      body: query ?? '',
+      headers: headers ?? '',
+    });
+  } else if (active) {
+    props.api.tabs.update(active.id, {
+      kind: 'graphql',
       query: query ?? '',
       variables: variables ?? '',
       headers: headers ?? '',

@@ -4,8 +4,16 @@ import { stripCredentialHeaders } from '../lib/credentials';
 import { defineExplorerStore, type ExplorerStore } from './registry';
 import { computed, markRaw, ref } from 'vue-demi';
 import { useStorageStore } from './storage';
+import { formFieldsForStorage, type BodyType, type FormField, type HttpMethod } from '../lib/http';
 
 export type QueryStoreItem = {
+  /** `http` for a REST send (EXP-18): `query` is then the body. */
+  kind?: 'http';
+  method?: HttpMethod;
+  url?: string;
+  bodyType?: BodyType;
+  /** Without files: a file row keeps its name only. */
+  formFields?: FormField[];
   query?: string;
   variables?: string;
   headers?: string;
@@ -25,35 +33,45 @@ function historyStoreSetup() {
 
   const MAX_QUERY_SIZE = 100000;
 
-  const shouldSaveQuery = (query?: string, variables?: string, headers?: string, lastSaved?: QueryStoreItem) => {
-    if (!query) return false;
-    if (query.length > MAX_QUERY_SIZE) return false;
-
-    try {
-      parse(query);
-    } catch {
-      return false;
+  const shouldSaveQuery = (item: QueryStoreItem, lastSaved?: QueryStoreItem) => {
+    const { query } = item;
+    if (item.kind === 'http') {
+      if (!item.url) return false;
+      if ((query?.length ?? 0) > MAX_QUERY_SIZE) return false;
+    } else {
+      if (!query) return false;
+      if (query.length > MAX_QUERY_SIZE) return false;
+      try {
+        parse(query);
+      } catch {
+        return false;
+      }
     }
 
     if (!lastSaved) return true;
-
-    return !(
-      JSON.stringify(query) === JSON.stringify(lastSaved.query) &&
-      JSON.stringify(variables) === JSON.stringify(lastSaved.variables) &&
-      JSON.stringify(headers) === JSON.stringify(lastSaved.headers)
-    );
+    return !sameItem(item, lastSaved);
   };
 
   // ==================== Public API ====================
 
-  const addToHistory = ({ query, variables, headers: rawHeaders, operationName }: QueryStoreItem) => {
-    // Credential headers never enter history (it is stored in localStorage).
-    const headers = stripCredentialHeaders(rawHeaders) ?? undefined;
-    if (!shouldSaveQuery(query, variables, headers, historyStorage.fetchRecent())) {
-      return;
-    }
-
-    historyStorage.push({ query, variables, headers, operationName });
+  const addToHistory = (input: QueryStoreItem) => {
+    // Credential headers never enter history (it is stored in localStorage), nor do files.
+    const { query, variables, operationName } = input;
+    const headers = stripCredentialHeaders(input.headers) ?? undefined;
+    const item: QueryStoreItem =
+      input.kind === 'http'
+        ? {
+            kind: 'http',
+            method: input.method,
+            url: input.url,
+            bodyType: input.bodyType,
+            ...(input.formFields?.length ? { formFields: formFieldsForStorage(input.formFields) } : {}),
+            query,
+            headers,
+          }
+        : { query, variables, headers, operationName };
+    if (!shouldSaveQuery(item, historyStorage.fetchRecent())) return;
+    historyStorage.push(item);
   };
 
   const toggleFavorite = (item: QueryStoreItem) => {
@@ -112,6 +130,21 @@ export const useHistoryStore: () => ExplorerStore<ReturnType<typeof historyStore
 
 // ==================== Reusable Query Storage Logic ====================
 
+/** Same request: the REST fields count too (EXP-18). */
+function sameItem(a: QueryStoreItem, b: QueryStoreItem): boolean {
+  return (
+    a.query === b.query &&
+    a.variables === b.variables &&
+    a.headers === b.headers &&
+    (a.operationName ?? undefined) === (b.operationName ?? undefined) &&
+    a.kind === b.kind &&
+    a.method === b.method &&
+    a.url === b.url &&
+    a.bodyType === b.bodyType &&
+    JSON.stringify(a.formFields ?? []) === JSON.stringify(b.formFields ?? [])
+  );
+}
+
 function withoutCredentials(item: QueryStoreItem): QueryStoreItem {
   return { ...item, headers: stripCredentialHeaders(item.headers) ?? undefined };
 }
@@ -160,13 +193,7 @@ const createQueryStorage = (key: string, maxSize: number | null = null) => {
       return;
     }
 
-    const existingIndex = items.value.findIndex(
-      x =>
-        x.query === item.query &&
-        x.variables === item.variables &&
-        x.headers === item.headers &&
-        x.operationName === item.operationName,
-    );
+    const existingIndex = items.value.findIndex(x => sameItem(x, item));
 
     if (existingIndex !== -1) {
       items.value.splice(existingIndex, 1, item);
@@ -175,27 +202,14 @@ const createQueryStorage = (key: string, maxSize: number | null = null) => {
   };
 
   const remove = (item: QueryStoreItem) => {
-    const index = items.value.findIndex(
-      x =>
-        x.query === item.query &&
-        x.variables === item.variables &&
-        x.headers === item.headers &&
-        x.operationName === item.operationName,
-    );
+    const index = items.value.findIndex(x => sameItem(x, item));
     if (index !== -1) {
       items.value.splice(index, 1);
       save();
     }
   };
 
-  const contains = (item: QueryStoreItem) =>
-    items.value.some(
-      x =>
-        x.query === item.query &&
-        x.variables === item.variables &&
-        x.headers === item.headers &&
-        x.operationName === item.operationName,
-    );
+  const contains = (item: QueryStoreItem) => items.value.some(x => sameItem(x, item));
 
   const fetchRecent = () => items.value.at(-1);
 

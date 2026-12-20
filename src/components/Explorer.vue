@@ -216,7 +216,11 @@ const asOperationType = (value: unknown) => value as OperationTypeNode;
 </script>
 
 <template>
-  <div v-if="schemaStore.schema" ref="explorerRef" class="graphiql-explorer-root">
+  <!-- The query builder writes GraphQL into the query editor: not on REST tabs (EXP-18). -->
+  <div v-if="editorStore.activeIsHttp" class="graphiql-explorer-root">
+    <p>The query builder works on GraphQL tabs.</p>
+  </div>
+  <div v-else-if="schemaStore.schema" ref="explorerRef" class="graphiql-explorer-root">
     <div>
       <Operation
         v-for="(operation, index) in editorStore.activeOperations"

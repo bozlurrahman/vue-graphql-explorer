@@ -6,6 +6,20 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+### Added
+
+- REST tabs (EXP-18), off by default: the `rest` prop, or a plugin with `rest: true`, turns them on. The add-tab
+  button then offers a REST request: a URL bar with the method, a body type select (`none`, JSON, text, XML,
+  `form-data` with file rows, `x-www-form-urlencoded`, `binary`), the header editor for headers, and the response
+  status, time, size and headers. Requests go out with `fetch`; host `headers` only to the origin of `url`. Files
+  stay in memory; tabs and History keep only file names. History records REST sends without credential headers.
+- Plugin API (still version 1, additive): `rest` on `ExplorerPlugin`; `kind`, `method`, `url`, `bodyType`, `body`,
+  `formFields`, `fileName` on tabs and `TabValues`; the same on `ExplorerRequest` (with `File`s), and `status` and
+  `responseHeaders` on `ExplorerResponse`. For a REST request `query` holds the body, so a hook written for GraphQL
+  that fills `query` and `headers` also works. New exports: `BODY_TYPES`, `HTTP_METHODS`, and the types
+  `BodyType`, `FormField`, `HttpMethod`, `TabKind`.
+- Demo server: `/rest/books` and `/rest/echo`, for REST tabs in the playgrounds.
+
 ## [0.3.0] - 2026-12-13
 
 First stable release with the plugin API (version 1). Everything from `0.3.0-beta.1` and `0.3.0-beta.2` is in it;

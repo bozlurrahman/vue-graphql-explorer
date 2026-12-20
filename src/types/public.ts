@@ -40,4 +40,10 @@ export interface GraphqlExplorerProps {
    * order. Read once when the explorer mounts.
    */
   plugins?: ExplorerPlugin[];
+  /**
+   * REST tabs (EXP-18): the add-tab button also offers a REST tab, with a method, a URL, a body and the response
+   * status and headers. Default: `false`; a plugin with `rest: true` turns them on too. REST requests are sent
+   * with `fetch`, never through `fetcher`. Host `headers` go only to the origin of `url`.
+   */
+  rest?: boolean;
 }

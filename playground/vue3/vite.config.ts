@@ -8,6 +8,10 @@ export default defineConfig({
   // Same-origin proxy to the demo server (`npm run playground:server` in the root); ws for subscriptions.
   // VITE_PROXY_TARGET=http://host:port points it at another GraphQL server.
   server: {
-    proxy: { '/graphql': { target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:4000', ws: true } },
+    proxy: {
+      '/graphql': { target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:4000', ws: true },
+      // Demo REST API for REST tabs (EXP-18).
+      '/rest': { target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:4000' },
+    },
   },
 });

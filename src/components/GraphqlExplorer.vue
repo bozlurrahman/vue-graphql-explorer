@@ -18,6 +18,7 @@ interface Props {
   defaultQuery?: string;
   urlEditable?: boolean;
   plugins?: ExplorerPlugin[];
+  rest?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
   defaultQuery: undefined,
   urlEditable: false,
   plugins: undefined,
+  rest: false,
 });
 
 // The stores read the reactive props object directly, so prop changes reach them.

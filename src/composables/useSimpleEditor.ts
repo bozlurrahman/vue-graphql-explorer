@@ -72,6 +72,8 @@ export interface SimpleEditorInstance {
   /** Replaces the text. With `notify`, `onChange` and `change` fire as for typed input. */
   setValue: (val: string, notify?: boolean) => void;
   refresh: () => void;
+  /** Changes the highlighting mode (REST tabs switch the query editor between GraphQL, JSON and text). */
+  setMode: (mode: SimpleEditorMode) => void;
   /** Manually push diagnostics (e.g. from an external language server) */
   setDiagnostics: (diags: LintDiagnostic[]) => void;
   on: (event: string, handler: (...args: any[]) => void) => void;
@@ -698,6 +700,14 @@ function createEditor(container: HTMLElement, options: UseSimpleEditorOptions): 
     refresh: () => {
       updateHighlight();
       resizeCanvas();
+    },
+    setMode: mode => {
+      if (options.mode === mode) return;
+      options.mode = mode;
+      textarea.name = mode;
+      setDiagnostics([]);
+      updateHighlight();
+      scheduleLint();
     },
     setDiagnostics,
     on: (ev, fn) => {

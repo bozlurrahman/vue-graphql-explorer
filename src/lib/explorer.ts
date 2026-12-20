@@ -61,6 +61,16 @@ import History from '../components/history/History.vue';
 import { isAsyncIterable, makeAsyncIterableIteratorFromSink } from './iterator';
 import { defineComponent, markRaw } from 'vue-demi';
 import { stripCredentialHeaders } from './credentials';
+import {
+  formFieldsForStorage,
+  httpTitle,
+  isBodyType,
+  isHttpMethod,
+  normalizeFormFields,
+  type BodyType,
+  type FormField,
+  type HttpMethod,
+} from './http';
 import { hWithProps } from './h';
 import type { SimpleEditorInstance } from '../composables/useSimpleEditor';
 import docsIcon from '../components/icons/docs.svg?raw';
@@ -661,9 +671,18 @@ export type SimpleEditorInstanceWithOperationFacts = SimpleEditorInstance & {
 // Tab System
 // ======================
 export type TabDefinition = {
+  /** GraphQL tabs: the query. REST tabs: the body text (EXP-18). */
   query: string | null;
   variables?: string | null;
   headers?: string | null;
+  /** `http` for a REST tab (EXP-18); absent for GraphQL, so tabs stored before 0.4.0 stay valid. */
+  kind?: 'http';
+  method?: HttpMethod;
+  url?: string;
+  bodyType?: BodyType;
+  formFields?: FormField[];
+  /** The `binary` body's file name (the file itself is `bodyFile`). */
+  fileName?: string | null;
 };
 
 export type TabState = TabDefinition & {
@@ -676,6 +695,8 @@ export type TabState = TabDefinition & {
   meta?: Record<string, unknown>;
   /** Plugin badges per plugin id, shown after the title. Not stored. */
   badges?: Record<string, string>;
+  /** The `binary` body of a REST tab. Memory only, never stored. */
+  bodyFile?: File;
 };
 
 export type TabsState = {
@@ -983,7 +1004,7 @@ export default function debounce<F extends (...args: any[]) => any>(duration: nu
 export function serializeTabState(tabState: TabsState, shouldPersistHeaders = false) {
   return JSON.stringify(tabState, (key, value) => {
     if (key === 'hash' || key === 'response') return null;
-    if (key === 'badges') return undefined;
+    if (key === 'badges' || key === 'bodyFile' || key === 'file') return undefined;
     if (key === 'headers') return shouldPersistHeaders ? stripCredentialHeaders(value) : null;
     return value;
   });
@@ -1010,6 +1031,10 @@ export function getDefaultTabState({
     const parsed = JSON.parse(String(storedState));
 
     if (isTabsState(parsed)) {
+      // REST tabs: unknown methods or body types from hand-edited storage fall back to the defaults.
+      parsed.tabs = parsed.tabs.map(tab =>
+        tab.kind === 'http' ? { ...createHttpTab(tab), id: tab.id, meta: tab.meta, operationName: null } : tab,
+      );
       if (parsed.activeTabIndex < 0) {
         const operationName = fuzzyExtractOperationName(defaultQuery);
         parsed.tabs.push({
@@ -1072,6 +1097,9 @@ export function isTabState(obj: any): obj is TabState {
     hasStringOrNullKey(obj, 'headers') &&
     hasStringOrNullKey(obj, 'operationName') &&
     hasStringOrNullKey(obj, 'response') &&
+    (obj.kind === undefined || obj.kind === 'http') &&
+    (obj.url === undefined || typeof obj.url === 'string') &&
+    (obj.formFields === undefined || Array.isArray(obj.formFields)) &&
     (obj.meta === undefined || (typeof obj.meta === 'object' && obj.meta !== null && !Array.isArray(obj.meta)))
   );
 }
@@ -1101,6 +1129,29 @@ export function createTab({ query = null, variables = null, headers = null }: Pa
   };
 }
 
+/** A REST tab (EXP-18). Missing values get defaults: GET, no URL, body type none. */
+export function createHttpTab(values: Partial<TabDefinition> = {}): TabState {
+  const tab: TabState = {
+    id: guid(),
+    hash: '',
+    title: '',
+    query: values.query ?? '',
+    variables: null,
+    headers: values.headers ?? null,
+    kind: 'http',
+    method: isHttpMethod(values.method) ? values.method : 'GET',
+    url: values.url ?? '',
+    bodyType: isBodyType(values.bodyType) ? values.bodyType : 'none',
+    formFields: normalizeFormFields(values.formFields),
+    fileName: values.fileName ?? null,
+    operationName: null,
+    response: null,
+  };
+  tab.hash = hashFromTabContents(tab);
+  tab.title = httpTitle(tab.method, tab.url);
+  return tab;
+}
+
 export function setPropertiesInActiveTab(
   state: TabsState,
   partialTab: Partial<Omit<TabState, 'id' | 'hash' | 'title'>>,
@@ -1124,7 +1175,11 @@ export function setPropertiesInTab(
         ...newTab,
         hash: hashFromTabContents(newTab),
         title:
-          newTab.operationName || (newTab.query ? fuzzyExtractOperationName(newTab.query) : undefined) || DEFAULT_TITLE,
+          newTab.kind === 'http'
+            ? httpTitle(newTab.method, newTab.url)
+            : newTab.operationName ||
+              (newTab.query ? fuzzyExtractOperationName(newTab.query) : undefined) ||
+              DEFAULT_TITLE,
       };
     }),
   };
@@ -1143,8 +1198,22 @@ export function hashFromTabContents(args: {
   query: string | null;
   variables?: string | null;
   headers?: string | null;
+  kind?: 'http';
+  method?: string;
+  url?: string;
+  bodyType?: string;
+  formFields?: FormField[];
 }): string {
-  return [args.query ?? '', args.variables ?? '', args.headers ?? ''].join('|');
+  const parts = [args.query ?? '', args.variables ?? '', args.headers ?? ''];
+  if (args.kind === 'http') {
+    parts.push(
+      args.method ?? '',
+      args.url ?? '',
+      args.bodyType ?? '',
+      JSON.stringify(formFieldsForStorage(args.formFields)),
+    );
+  }
+  return parts.join('|');
 }
 
 export function fuzzyExtractOperationName(str: string): string | null {

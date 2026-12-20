@@ -7,6 +7,8 @@
 //   (`graphql-transport-ws` = graphql-ws, `graphql-ws` = the legacy subscriptions-transport-ws).
 // - `requestHeaders` returns the names (never the values) of the headers or connection params the server got,
 //   to check what the explorer sends.
+// - REST, for REST tabs (EXP-18): GET and POST /rest/books (JSON), and /rest/echo (any method), which answers with
+//   the method, query, header names, content type and body size it received.
 //
 // Everything is in memory and resets when the server restarts. Uses only the root dev dependencies.
 import { EventEmitter, on } from 'node:events';
@@ -128,13 +130,58 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+
+let requestCount = 0;
+
+/** The demo REST API. Never echoes header values, only names. */
+async function rest(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  res.setHeader('x-request-id', `demo-${++requestCount}`);
+  const raw = await readBody(req);
+  if (url.pathname === '/rest/books' && req.method === 'GET') {
+    const search = (url.searchParams.get('search') ?? '').toLowerCase();
+    return send(
+      res,
+      200,
+      books.filter(b => !search || `${b.title} ${b.author}`.toLowerCase().includes(search)),
+    );
+  }
+  if (url.pathname === '/rest/books' && req.method === 'POST') {
+    let input;
+    try {
+      input = JSON.parse(raw.toString('utf8'));
+    } catch {
+      return send(res, 400, { error: 'Body must be JSON: { "title": "...", "author": "..." }' });
+    }
+    if (!input?.title || !input?.author) return send(res, 422, { error: '`title` and `author` are required.' });
+    return send(res, 201, rootValue.addBook({ input: { title: String(input.title), author: String(input.author) } }));
+  }
+  if (url.pathname === '/rest/echo') {
+    return send(res, 200, {
+      method: req.method,
+      query: Object.fromEntries(url.searchParams),
+      headerNames: headerNames(req.headers),
+      contentType: req.headers['content-type'] ?? null,
+      bodyBytes: raw.length,
+    });
+  }
+  return send(res, 404, { error: 'Use /rest/books or /rest/echo' });
+}
+
 const server = createServer(async (req, res) => {
   res.setHeader('access-control-allow-origin', '*');
-  res.setHeader('access-control-allow-methods', 'POST, OPTIONS');
+  res.setHeader('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('access-control-expose-headers', 'x-request-id');
   res.setHeader('access-control-allow-headers', req.headers['access-control-request-headers'] ?? 'content-type');
   res.setHeader('access-control-max-age', '600');
 
   if (req.method === 'OPTIONS') return res.writeHead(204).end();
+  if (req.url?.startsWith('/rest/')) return rest(req, res);
   if (req.url?.split('?')[0] !== '/graphql') return send(res, 404, { errors: [{ message: 'Use /graphql' }] });
   if (req.method !== 'POST') return send(res, 405, { errors: [{ message: 'Use POST' }] });
 

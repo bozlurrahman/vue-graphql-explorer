@@ -334,6 +334,41 @@ schema}`. `setBadge` is new (collections' unsaved dot). Commands need Ctrl or Al
       GitHub `bozlurrahman/vue-graphql-explorer-collections`). Full plan and status there: `docs/PLAN.md`, items COL-01
       to COL-10. This repository only ships what that plan needs from EXP-16 (exports, `0.3.0-beta.N` prereleases); the
       demo server here does not mount the collections handler (that repository has its own demo server).
+- [ ] **EXP-18 REST tabs.** Planned 2026-12-17, for REST requests in the collections plugin (design in that
+      repository's `docs/PLAN.md`, "REST requests"; owner's layout 2026-12-17). Release `0.4.0`.
+  - Tab kind `graphql | http`. Off by default (owner, 2026-12-17): on with the prop `rest`, or when a plugin
+    declares `rest: true` (the collections plugin does). A GraphQL-only host sees no change after the upgrade.
+  - URL bar between the tab bar and the editors: method select (`GET` ... `OPTIONS`) before the URL input.
+  - Query editor holds the body, with a body type select: `none`, `JSON` (highlighting, Prettify), `text`, `XML`,
+    `form-data`, `x-www-form-urlencoded`, `binary`. Form types show a key / value table; `form-data` rows are text
+    or file (file picker); `binary` picks one file. Files are never stored (tabs, History); GraphQL language
+    features are off in REST tabs.
+  - Header editor holds the headers; variables editor disabled; response editor shows the body (JSON pretty); the
+    response line shows status, duration and size, with a toggle for response headers.
+  - Sending with `fetch`; host headers only to the origin of `url` (EXP-13 rule). History entries for REST sends
+    (method, URL, without files and credential headers).
+  - Plugin API, additive (`apiVersion` 1): `kind`, `method`, `url`, `bodyType`, `formFields` on `TabValues`,
+    `PluginTab` and `ExplorerRequest`; `status` and `responseHeaders` on `ExplorerResponse`; `rest` on
+    `ExplorerPlugin`. Later, with the collections relay: `requests.setHttpSender`.
+  - Tests in both Vue builds; README section.
+  - Built 2026-12-20:
+    - `src/lib/http.ts` (methods, body types, form rows, `buildFetchInit`, `readResponse`, CORS message);
+      `src/components/rest/` (`UrlBar.vue`, `RequestBody.vue`). Tab state gets `kind: 'http'`, `method`, `url`,
+      `bodyType`, `formFields`, `fileName`; GraphQL tabs keep no new field, so stored tabs from 0.3.x stay valid.
+    - New tabs: with REST on, the add button opens a menu (GraphQL request / REST request). REST tabs show a `REST`
+      label before the title (`POST /users`).
+    - Files: `FormField.file` and `TabState.bodyFile` stay in memory; storage, plugins and History get the file name
+      only. A file row without a file stops the send with "Choose a file for `avatar`."
+    - A browser cannot send a body with `GET` or `HEAD`: the send stops and asks for body type `none`.
+    - Hooks: for REST, `query` mirrors `body`, so a GraphQL-only hook that fills `query` and `headers` (as the
+      collections plugin's placeholder hook does today) works unchanged.
+    - The `fetcher` prop is not used for REST. The Execute button stops a running REST request (fetch abort).
+    - Demo server: `GET`/`POST /rest/books`, `/rest/echo` (header names only); the playgrounds set `rest` and proxy
+      `/rest`.
+    - Checks: lint, typecheck, `npm test` (192), `npm run test:vue2` (45), build, pack check, Vue 2 SSR; headless
+      Chrome in both playgrounds against the demo server (GET, POST JSON, form-data with a file, response headers,
+      Prettify, History; no console warnings).
+    - Open: release `0.4.0`; the collections plugin then sets `rest: true` (COL-13).
 - [x] **EXP-12 Docs.** Done 2026-11-19: `docs/PLAN.md`, `CONTRIBUTING.md`, `CLAUDE.md`, README with props. In
       intelli-app-operations: `CLAUDE.md` (related repositories), EXP-09 / EXP-11 only in its plan, and the consumer rule
       in `docs/CODING-STANDARDS.md` (npm version range; `npm link` / `file:` never committed). Keep these in step.
@@ -502,3 +537,4 @@ Then update the status table below.
 | EXP-15 | UI preview (GIF and screenshots) in the README, `npm run media`                                      | done 2026-12-06                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | EXP-16 | Public plugin API (`plugins` prop, `vue-graphql-explorer/plugin`), History on it                     | API version 1, History panel on it, dialog and tree list, README done 2026-12-07; `0.3.0-beta.1` tagged 2026-12-07 (dist-tag `next`); 0.3.0 after the collections plugin has used it (COL-03); 2026-12-07 `ui.addToolbarItem` and `ui.visiblePanel` added (for the collections Save button), `0.3.0-beta.2` tagged 2026-12-07; 2026-12-13 full browser test in both playgrounds (fixes: tooltips, one-pass highlighting, History panel live update, schema error in the response pane, no stack in errors, Escape on Settings/Shortcuts); `0.3.0` released 2026-12-13 (`d267b88`, tag `v0.3.0`, npm `latest` with provenance) |
 | EXP-17 | Collections plugin: collections, folders, environments, import; server stores SQLite / SQL / MongoDB | planned 2026-12-06; own repository `vue-graphql-explorer-collections` since 2026-12-07 (COL-01 to COL-10 there)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| EXP-18 | REST tabs: URL bar, method, body types, file picker, plugin API                                      | built 2026-12-20; release `0.4.0` open                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |

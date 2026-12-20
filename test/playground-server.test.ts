@@ -76,3 +76,36 @@ describe('playground demo server', () => {
     10_000,
   );
 });
+
+describe('demo REST API (EXP-18)', () => {
+  const restUrl = (path: string) => httpUrl.replace(/\/graphql$/, path);
+
+  it('lists and adds books, and echoes requests without header values', async () => {
+    const list = await fetch(restUrl('/rest/books?search=martin'));
+    expect(list.status).toBe(200);
+    expect(list.headers.get('x-request-id')).toMatch(/^demo-\d+$/);
+    expect(((await list.json()) as unknown[]).length).toBeGreaterThan(0);
+
+    const added = await fetch(restUrl('/rest/books'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'REST book', author: 'Me' }),
+    });
+    expect(added.status).toBe(201);
+    expect(await added.json()).toMatchObject({ title: 'REST book', author: 'Me' });
+
+    const echo = await fetch(restUrl('/rest/echo?a=1'), {
+      method: 'PUT',
+      headers: { authorization: 'Bearer secret', 'content-type': 'text/plain' },
+      body: 'hello',
+    });
+    const text = await echo.text();
+    expect(text).not.toContain('secret');
+    expect(JSON.parse(text)).toMatchObject({
+      method: 'PUT',
+      query: { a: '1' },
+      contentType: 'text/plain',
+      bodyBytes: 5,
+    });
+  });
+});

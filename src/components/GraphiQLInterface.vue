@@ -23,6 +23,9 @@ import ExecuteButton from './toolbar/ExecuteButton.vue';
 import ToolbarButton from './toolbar/ToolbarButton.vue';
 import UnStyledButton from './UnStyledButton.vue';
 import VariableEditor from './VariableEditor.vue';
+import UrlBar from './rest/UrlBar.vue';
+import RequestBody from './rest/RequestBody.vue';
+import { isTextBody } from '../lib/http';
 import { useEditorStore } from '../stores/editor';
 import { useExecutionStore } from '../stores/execution';
 import { usePluginStore, type PanelEntry } from '../stores/plugin';
@@ -59,6 +62,9 @@ const endpoint = useEndpointStore();
 const docStore = useDocumentationStore();
 const { copied, copy } = useCopyText();
 const copyQuery = () => copy('query', editorStore.queryEditor?.getValue());
+const isHttp = computed(() => editorStore.activeIsHttp);
+// REST tabs show the query editor only for text bodies (JSON, text, XML).
+const showQueryEditor = computed(() => !isHttp.value || isTextBody(editorStore.activeTab?.bodyType));
 
 // "Invalid JSON" next to the Variables tab, updated 300 ms after typing stops.
 const variablesStatus = ref<JsonStatus>(jsonObjectStatus(editorStore.activeTab?.variables));
@@ -165,7 +171,17 @@ const editorToolsResize = useDragResize({
 // ─── Active secondary tool tab ─────────────────────────────────
 const activeSecondaryEditor = ref<'variables' | 'headers'>('variables');
 
+// REST tabs have no variables: their tool area shows the headers.
+watch(
+  isHttp,
+  http => {
+    if (http) activeSecondaryEditor.value = 'headers';
+  },
+  { immediate: true },
+);
+
 const handleToolsTabClick = (name: 'variables' | 'headers') => {
+  if (name === 'variables' && isHttp.value) return;
   if (editorToolsResize.hiddenElement.value === 'second') {
     editorToolsResize.hiddenElement.value = null;
   }
@@ -246,6 +262,7 @@ const toggleEditorTools = () => {
           </div>
           <EndpointInput v-if="endpoint.isEditable" />
         </div>
+        <UrlBar v-if="isHttp" />
 
         <div
           id="graphiql-session"
@@ -256,13 +273,17 @@ const toggleEditorTools = () => {
           <div ref="editorResizeFirstRef" style="display: flex; flex: 1 1 0%">
             <div :class="['graphiql-editors full-height']">
               <div ref="editorToolsResizeFirstRef" style="display: flex; flex: 3 1 0%">
-                <section class="graphiql-query-editor" aria-label="Query Editor">
-                  <QueryEditor
-                    :editor-theme="undefined"
-                    :key-map="undefined"
-                    :read-only="undefined"
-                    @on-click-reference="onClickReference"
-                  />
+                <section class="graphiql-query-editor" :aria-label="isHttp ? 'Request body' : 'Query Editor'">
+                  <div class="graphiql-query-column">
+                    <RequestBody v-if="isHttp" :class="{ grow: !showQueryEditor }" />
+                    <QueryEditor
+                      v-show="showQueryEditor"
+                      :editor-theme="undefined"
+                      :key-map="undefined"
+                      :read-only="undefined"
+                      @on-click-reference="onClickReference"
+                    />
+                  </div>
                   <div class="graphiql-toolbar" role="toolbar" aria-label="Editor Commands">
                     <ExecuteButton />
                     <ToolTip v-for="item in visibleToolbarItems" :key="item.key" :label="item.title">
@@ -280,17 +301,17 @@ const toggleEditorTools = () => {
                       <UnStyledButton
                         type="button"
                         class="graphiql-toolbar-button"
-                        aria-label="Prettify query, variables and headers"
+                        :aria-label="isHttp ? 'Prettify body and headers' : 'Prettify query, variables and headers'"
                         @click="editorStore.prettifyEditors()"
                       >
                         <PrettifyIcon class="graphiql-toolbar-icon" aria-hidden="true" />
                       </UnStyledButton>
                     </ToolTip>
-                    <ToolTip :label="copied === 'query' ? 'Copied' : 'Copy query'">
+                    <ToolTip :label="copied === 'query' ? 'Copied' : isHttp ? 'Copy body' : 'Copy query'">
                       <UnStyledButton
                         type="button"
                         class="graphiql-toolbar-button"
-                        :aria-label="copied === 'query' ? 'Query copied' : 'Copy query'"
+                        :aria-label="copied === 'query' ? 'Query copied' : isHttp ? 'Copy body' : 'Copy query'"
                         @click="copyQuery"
                       >
                         <CopyIcon class="graphiql-toolbar-icon" aria-hidden="true" />
@@ -309,11 +330,13 @@ const toggleEditorTools = () => {
                       active:
                         activeSecondaryEditor === 'variables' && editorToolsResize.hiddenElement.value !== 'second',
                     }"
+                    :disabled="isHttp"
+                    :title="isHttp ? 'Variables are for GraphQL requests' : undefined"
                     @click="handleToolsTabClick('variables')"
                   >
                     Variables
                   </UnStyledButton>
-                  <span v-if="variablesInvalid" class="graphiql-json-badge" role="status">Invalid JSON</span>
+                  <span v-if="variablesInvalid && !isHttp" class="graphiql-json-badge" role="status">Invalid JSON</span>
 
                   <UnStyledButton
                     type="button"
@@ -548,6 +571,25 @@ const toggleEditorTools = () => {
   column-gap: var(--px-16);
   display: flex;
   width: 100%;
+}
+
+/* Query editor, or for REST tabs the body bar above it (EXP-18) */
+.graphiql-container .graphiql-query-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--px-8);
+  min-width: 0;
+}
+
+.graphiql-container .graphiql-query-column > .graphiql-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.graphiql-container .graphiql-editor-tools button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 /* The vertical toolbar next to the query editor */

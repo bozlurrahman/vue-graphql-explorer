@@ -4,6 +4,7 @@ export { PLUGIN_API_VERSION } from './types/plugin';
 export type {
   AfterResponseHook,
   BeforeRequestHook,
+  BodyType,
   ExplorerCommand,
   ExplorerPlugin,
   ExplorerPluginApi,
@@ -11,10 +12,14 @@ export type {
   ExplorerResponse,
   ExplorerToolbarItem,
   ExplorerTreeItem,
+  FormField,
+  HttpMethod,
   OpenTabOptions,
   PluginTab,
+  TabKind,
   TabValues,
 } from './types/plugin';
+export { BODY_TYPES, HTTP_METHODS } from './lib/http';
 export { defineExplorerPlugin } from './plugins/define';
 export { isCredentialHeader, stripCredentialHeaders } from './lib/credentials';
 

@@ -13,6 +13,12 @@ const rootRef = ref<HTMLElement | null>(null);
 const isRunning = computed(() => execution.isFetching || execution.isSubscribed);
 
 const toggle = () => {
+  // A REST request can be stopped while it runs (fetch abort); a GraphQL HTTP request cannot.
+  if (editorStore.activeIsHttp) {
+    if (isRunning.value) execution.stop();
+    else execution.run();
+    return;
+  }
   if (execution.isFetching) return;
 
   if (editorStore.activeOperations.length < 2) {
@@ -53,7 +59,13 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
     <button
       class="execute-btn"
       :class="{ running: isRunning }"
-      :title="isRunning ? 'Stop execution' : 'Execute query (Ctrl+Enter)'"
+      :title="
+        isRunning
+          ? 'Stop execution'
+          : editorStore.activeIsHttp
+            ? 'Send request (Ctrl+Enter)'
+            : 'Execute query (Ctrl+Enter)'
+      "
       :aria-haspopup="editorStore.activeOperations.length > 1 ? 'menu' : undefined"
       :aria-expanded="editorStore.activeOperations.length > 1 ? showDropdown : undefined"
       @click="toggle"
