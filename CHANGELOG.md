@@ -6,6 +6,8 @@ contain breaking changes; they are listed under **Breaking**.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-21
+
 ### Added
 
 - REST tabs (EXP-18), off by default: the `rest` prop, or a plugin with `rest: true`, turns them on. The add-tab
@@ -226,7 +228,8 @@ First public release.
 - Importing the package and server-side rendering do not touch `window`, `document` or `localStorage`. When the
   browser blocks storage, the explorer keeps its state in memory.
 
-[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.2...v0.3.0
 [0.3.0-beta.2]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.3.0-beta.1...v0.3.0-beta.2
 [0.3.0-beta.1]: https://github.com/bozlurrahman/vue-graphql-explorer/compare/v0.2.0...v0.3.0-beta.1
